@@ -3,7 +3,8 @@ reset-password resets the password (D26), openconsult install-speech
 builds a speech choice's environment and fetches its models, openconsult
 self-test runs a speech choice's self-test (15.9), and openconsult
 install-guidelines builds the embedding worker's environment and fetches
-its two models (15.12). The speech ones name their choice with --choice;
+its two models (15.12), and openconsult install-voice builds the
+environment of Alba's voice and fetches the voice (15.15). The speech ones name their choice with --choice;
 with none named they take WhisperX with pyannote, as before 5b."""
 
 from __future__ import annotations
@@ -15,12 +16,14 @@ import shutil
 import socket
 import subprocess
 import time
+import urllib.request
 from pathlib import Path
 from typing import Callable
 
 import uvicorn
 
 from openconsult import browser, words
+from openconsult.alba import environment as voice_environment
 from openconsult.app import build_app
 from openconsult.db import NewerDatabase, open_database
 from openconsult.guidelines import environment as guidelines_environment
@@ -38,14 +41,16 @@ def main(argv: list[str] | None = None, say: Callable = print,
          ask: Callable = getpass.getpass, serve: Callable | None = None,
          machine: Machine | None = None, open_browser: Callable | None = None,
          run_process: Callable = subprocess.run, which: Callable = shutil.which,
-         make_speech: Callable = make_door, sleep: Callable = time.sleep) -> int:
-    """say, ask, serve, machine, open_browser, run_process, which, make_speech
-    and sleep are passed in so tests run the command with no terminal, no
-    browser, no uv, no speech worker and no waiting, the same on every
-    machine."""
+         make_speech: Callable = make_door, sleep: Callable = time.sleep,
+         open_url: Callable = urllib.request.urlopen) -> int:
+    """say, ask, serve, machine, open_browser, run_process, which, make_speech,
+    sleep and open_url are passed in so tests run the command with no
+    terminal, no browser, no uv, no speech worker, no waiting and no
+    network, the same on every machine."""
     parser = argparse.ArgumentParser(prog="openconsult")
     parser.add_argument("command", nargs="?",
-                        choices=["run", "reset-password", "install-speech", "self-test", "install-guidelines"], default="run")
+                        choices=["run", "reset-password", "install-speech", "self-test", "install-guidelines", "install-voice"],
+                        default="run")
     parser.add_argument("--data-folder", type=Path, help="where the data lives, for a development run")
     parser.add_argument("--port", type=int, help="the port to listen on; 8001 if not given")
     parser.add_argument("--no-browser", action="store_true", help="start without opening the browser")
@@ -63,6 +68,9 @@ def main(argv: list[str] | None = None, say: Callable = print,
     if args.command == "install-guidelines":
         return guidelines_environment.install(store.build(args.data_folder).data_folder, say=say, run=run_process, which=which,
                                               reranker=args.reranker)
+    if args.command == "install-voice":
+        return voice_environment.install(store.build(args.data_folder).data_folder, say=say, run=run_process, which=which,
+                                          opener=open_url)
     return run(args.data_folder, args.port, say=say, serve=serve or _serve, machine=machine,
                open_browser=None if args.no_browser else (open_browser or browser.start))
 

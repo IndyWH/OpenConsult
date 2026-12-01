@@ -258,3 +258,33 @@ Linux. It is loaded only when a store is asked. With what it brings:
     cffi 2.1.1               MIT-0            https://pypi.org/project/cffi/ (Linux only)
     pycparser 3.12           BSD-3-Clause     https://pypi.org/project/pycparser/ (Linux only)
     pywin32-ctypes 0.2.3     BSD-3-Clause     https://pypi.org/project/pywin32-ctypes/ (Windows only)
+
+Run 11a, 1 Dec 2026. Alba's voice (spec 15.15, rulings 2 and 3; 15.8,
+ruling 34): Piper runs as a separate process, in its own environment in
+the user's data folder, built by openconsult install-voice from the lock
+file openconsult/alba/piper/uv.lock; the app imports none of it. The lock
+holds 7 packages:
+
+  piper-tts 1.8.0            GPL-3.0-or-later https://pypi.org/project/piper-tts/
+    (its wheel carries espeak-ng and its data, GPL-3.0-or-later)
+  onnxruntime 1.32.0         MIT              https://pypi.org/project/onnxruntime/
+  flatbuffers 25.12.19       Apache-2.0       https://pypi.org/project/flatbuffers/
+  numpy 2.5.5                BSD-3-Clause     https://pypi.org/project/numpy/
+  packaging 26.4             Apache-2.0 OR BSD-2-Clause
+                                             https://pypi.org/project/packaging/
+  pathvalidate 3.3.1         MIT              https://pypi.org/project/pathvalidate/
+  protobuf 7.36.2            BSD-3-Clause     https://pypi.org/project/protobuf/
+
+The voice is not bundled. openconsult install-voice fetches it with no
+token into the data folder, from its makers' store at the pinned revision
+a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7, and keeps it only when both
+files match their pinned sha256:
+
+  en_GB-alba-medium (Piper voice, one speaker)
+                             https://huggingface.co/rhasspy/piper-voices
+    Trained on the alba data set of the University of Edinburgh,
+    https://datashare.ed.ac.uk/handle/10283/3270, licensed CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); finetuned from the
+    hifi_tts_92 base model, trained on the Hi-Fi Multi-Speaker English TTS
+    Dataset (Hi-Fi TTS, OpenSLR SLR109, https://www.openslr.org/109/),
+    licensed CC BY 4.0.

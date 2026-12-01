@@ -1,0 +1,16 @@
+# The environment of Alba's voice (spec 15.15, rulings 2 and 3; 15.8,
+# ruling 34): Piper as a program of its own, never folded into the app's
+# code. Not a package: only its locked libraries are installed, into the
+# user's data folder, by openconsult install-voice. Piper 1.8.0 is the
+# version the details name; the voice's card asks for 1.5 or higher.
+[project]
+name = "openconsult-alba-voice"
+version = "2.0.0.dev0"
+description = "The libraries of OpenConsult's voice worker (Alba). A research and education prototype, never for real patients."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "piper-tts==1.8.0",
+]
+
+[tool.uv]
+package = false

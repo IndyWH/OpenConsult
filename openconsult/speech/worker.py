@@ -147,6 +147,11 @@ class Worker:
                 timeout_s: float | None = None) -> dict:
         """One request, one reply. Raises WorkerGone with the reason when
         the worker is not ready, dies, or does not answer in time."""
+        return self.request_with_payload(header, payload, timeout_s)[0]
+
+    def request_with_payload(self, header: dict, payload: bytes = b"",
+                             timeout_s: float | None = None) -> tuple[dict, bytes]:
+        """As request, with the reply's payload too (Alba's sound)."""
         limit = self.request_timeout_s if timeout_s is None else timeout_s
         with self._lock:
             if self.state != "ready":
@@ -164,7 +169,7 @@ class Worker:
                 raise WorkerGone(self.kind, self.reason) from None
             if item is _END:
                 raise WorkerGone(self.kind or "died", self.reason or words.WORKER_NOT_READY)
-            return item[0]
+            return item
 
     # ------------------------------------------------------------ failure
 
