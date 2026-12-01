@@ -13,10 +13,18 @@ has gone; or when the consultation stops. The tail then follows, exactly
 tail_s of samples, cut at the sample. If no word comes, the span ends by
 itself after the sound's length, the allowance and the tail, so silence
 can never trap a consultation. A piece wholly before the span is never
-touched, and no line is ever removed: only her span is taken out."""
+touched, and no line is ever removed: only her span is taken out.
+
+After the tail the room comes back over a short fade from zero, and the
+speech door alone is given a faint steady hush over the span and its
+tail, made here from a fixed seed and never from the microphone, so the
+transcriber does not start again from dead silence mid-sentence. The
+recording and the loudness keep the zeros (mail 3 of run 11a)."""
 
 from __future__ import annotations
 
+import random
+from array import array
 from dataclasses import dataclass
 
 # A draft of run 11a, not yet measured: the page must begin her sound within 1.5 s of the hand-over (the review of the
@@ -28,6 +36,12 @@ TAIL_FLOOR_S = 0.3
 TAIL_CEILING_S = 1.5
 # The page's longest wait before her sound begins; past it the page does not play and says failed (review, point 3).
 START_LIMIT_S = 1.5
+# Drafts of run 11a, from its trial on the bench of proof two (s14, eleven spans, tail 0.3 s, both speech choices; the
+# fade of 100 ms lost fewer words than 30 ms, and with the hush fewer than the baseline): the fade after the tail; the
+# hush's level, the 10th centile of the 50 ms frames of that acted recording; its seed, so the hush is the same each time.
+FADE_S = 0.1
+HUSH_DB = -43.0
+HUSH_SEED = 11
 
 
 def tail_of(measured_s: float | None) -> float:
@@ -56,8 +70,13 @@ class Closed:
 class Silence:
     """The spans of one consultation's microphone stream. One span at a time."""
 
-    def __init__(self, rate: int):
+    def __init__(self, rate: int, fade_s: float = 0.0, hush_db: float | None = None):
+        """The consultation gives FADE_S and HUSH_DB; without them, only the zeros (the bench's plain replay)."""
         self.rate = int(rate)
+        self.fade = round(fade_s * self.rate)           # samples over which the room comes back from zero
+        self.fade_from: int | None = None               # the sample where the last span's silence ended
+        self.hush = None if hush_db is None else 32768 * 10 ** (hush_db / 20)
+        self._noise = random.Random(HUSH_SEED)
         self.received = 0                 # samples that have passed the place
         self.span: Span | None = None
         self.silenced = 0                 # samples replaced, over the whole consultation
@@ -88,25 +107,56 @@ class Silence:
 
     def apply(self, pcm: bytes) -> bytes:
         """One piece: the samples inside the span made silent, cut at the
-        sample; the rest untouched."""
+        sample, then the fade after it; the rest untouched."""
+        return self.apply_both(pcm)[0]
+
+    def apply_both(self, pcm: bytes) -> tuple[bytes, bytes]:
+        """One piece, twice: what the recording and the loudness keep, and
+        what the speech door is given (the same, with the hush where the
+        kept piece is silenced, fading out as the room fades in)."""
         n = len(pcm) // 2
         first, last = self.received, self.received + n
         self.received = last
         span = self.span
-        if span is None or n == 0:
-            return pcm
-        limit = span.end if span.end is not None else span.by_itself
-        lo, hi = max(first, span.start), min(last, limit)
-        if hi > lo:
-            a, b = 2 * (lo - first), 2 * (hi - first)
-            pcm = pcm[:a] + bytes(b - a) + pcm[b:]
-            self.silenced += hi - lo
-        if last >= limit:
-            self._close(limit, by_itself=span.end is None)
-        return pcm
+        lo = hi = first
+        if span is not None and n:
+            limit = span.end if span.end is not None else span.by_itself
+            lo, hi = max(first, span.start), min(last, limit)
+            if hi > lo:
+                a, b = 2 * (lo - first), 2 * (hi - first)
+                pcm = pcm[:a] + bytes(b - a) + pcm[b:]
+                self.silenced += hi - lo
+            if last >= limit:
+                self._close(limit, by_itself=span.end is None)
+        fading = self._fading(first, last)
+        if fading[1] <= fading[0] and (self.hush is None or hi <= lo):
+            return pcm, pcm
+        kept = array("h")
+        kept.frombytes(pcm)
+        for k in range(*fading):
+            kept[k - first] = int(kept[k - first] * (k - self.fade_from + 1) / self.fade)  # the last zero is the stored end
+        door = array("h", kept)
+        if self.hush is not None:
+            for k in range(lo, hi):
+                door[k - first] = self._hush_sample(0.0, 1.0)
+            for k in range(*fading):
+                if not lo <= k < hi:                   # a new span inside the fade keeps its hush alone
+                    door[k - first] = self._hush_sample(door[k - first], 1 - (k - self.fade_from + 1) / self.fade)
+        return kept.tobytes(), door.tobytes()
+
+    def _fading(self, first: int, last: int) -> tuple[int, int]:
+        """The samples of this piece inside the fade after the last span, as a range."""
+        if not self.fade or self.fade_from is None:
+            return first, first
+        lo, hi = max(first, self.fade_from), min(last, self.fade_from + self.fade)
+        return (lo, hi) if hi > lo else (first, first)
+
+    def _hush_sample(self, under: float, share: float) -> int:
+        return max(-32768, min(32767, round(under + self._noise.gauss(0.0, self.hush) * share)))
 
     def _close(self, at: int, by_itself: bool) -> None:
         span, self.span = self.span, None
+        self.fade_from = at
         self.closed.append(Closed(span.n, span.start, at, by_itself))
 
     def stop(self) -> None:

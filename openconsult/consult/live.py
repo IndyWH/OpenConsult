@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from openconsult.alba.silence import Silence
+from openconsult.alba.silence import FADE_S, HUSH_DB, Silence
 from openconsult.consult import recording as recording_module
 from openconsult.consult.cds_pass import run_pass
 from openconsult.consult.consultations import Consultations
@@ -173,7 +173,7 @@ class Consultation:
                           sample_rate=capture.rate)
             self.speech = Speech("starting")
             self.loudness = Loudness(capture.rate)
-            self.silence = Silence(capture.rate)
+            self.silence = Silence(capture.rate, FADE_S, HUSH_DB)
             self._changed()
         self._open_recording(capture.rate)
         opened = self.speech_door.open(capture.rate, speakers=self.speakers_given)
@@ -241,11 +241,12 @@ class Consultation:
         with self.lock:
             if self.state != LIVE:
                 return
-            pcm = self._through_silence(pcm)
+            pcm, door = self._through_silence(pcm)
             if self.recording is not None:
                 self.recording.add(pcm)
             if self.loudness is not None:
                 self.loudness.add(pcm)
+            pcm = door                          # the door alone hears the hush over her span
             if self.speech.state != "open":
                 if self.speech.state in ("not_started", "starting"):
                     self._pending.append(pcm)
@@ -255,14 +256,15 @@ class Consultation:
                 return
         self._feed(pcm)
 
-    def _through_silence(self, pcm: bytes) -> bytes:
+    def _through_silence(self, pcm: bytes) -> tuple[bytes, bytes]:
+        """What the recording and the loudness keep, and what the door is given."""
         if self.silence is None:
-            return pcm
-        pcm = self.silence.apply(pcm)
+            return pcm, pcm
+        kept, door = self.silence.apply_both(pcm)
         for closed in self.silence.take_closed():
             if self.alba is not None:
                 self.alba.closed(closed)
-        return pcm
+        return kept, door
 
     def begin_span(self, n: int, sound_s: float, tail_s: float) -> float:
         """Alba's sound is handed to the page: silence from the next sample.
