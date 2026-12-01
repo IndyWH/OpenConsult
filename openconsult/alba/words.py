@@ -72,7 +72,6 @@ HEARD_CLEARLY = "Did you hear Alba clearly?"
 YES = "Yes"
 NO = "No"
 CHECK_MEASURING = "Measuring."
-CHECK_LAST_FAILED = "The last sound check, on {date}, did not pass: {sentence}"
 # The result of a check: passed, or each way of failing with what to do.
 CHECK_PASSED = "The sound check passed."
 CHECK_NOT_CLEAR = "You did not hear Alba clearly. Turn the speaker up, or move it nearer to where the patient sits, and run the check again."
