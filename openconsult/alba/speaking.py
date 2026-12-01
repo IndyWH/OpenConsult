@@ -38,6 +38,7 @@ class Open:
     place: int
     sound_s: float
     telling_s: float | None        # where the sentence that tells the patient ends in the sound, when it is there
+    key: str = ""                  # the question's words, to find it again in a later pass
     speaking: bool = True          # False once the page has said the end: the tail is running
     stop_asked: bool = False       # Stop Alba pressed on another page of the same consultation
 
@@ -102,7 +103,10 @@ class Speaking:
                      for q in panel.questions]
         speaking = None
         if self.open is not None:
-            speaking = {"span": self.open.n, "pass": self.open.pass_n, "place": self.open.place,
+            # Where her question stands in the panel shown now: a pass may land while she speaks, and Stop Alba
+            # must stand all the same (R15). None when the new pass no longer holds it: the page then shows Stop alone.
+            now = [k for k, q in enumerate(panel.questions) if isinstance(q, str) and key_of(q) == self.open.key]
+            speaking = {"span": self.open.n, "pass": self.open.pass_n, "place": self.open.place, "place_now": now[0] if now else None,
                         "speaking": self.open.speaking, "stop_asked": self.open.stop_asked}
         return {"off": self.off_reason(), "speaking": speaking, "pass": panel.n, "questions": questions, "told": self.told,
                 "said": pages.entries_of(self.rows)}
@@ -152,7 +156,7 @@ class Speaking:
             began = self.c.begin_span(self.span_n, sound_s, tail_s)
             self.said.add_span(self.c.id, self.span_n, parts, began, tail_s, self.voice.stamp)
             self.rows = self.said.of(self.c.id)
-            self.open = Open(self.span_n, owner, pass_n, place, sound_s, telling_s)
+            self.open = Open(self.span_n, owner, pass_n, place, sound_s, telling_s, key=key_of(question))
             self.c.audit.record("alba.spoke", f"consultation {self.c.id}: span {self.span_n}, "
                                               f"{'the telling and ' if tell else ''}pass {pass_n} place {place}")
             self.c._changed()

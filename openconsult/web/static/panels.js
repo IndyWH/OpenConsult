@@ -145,18 +145,25 @@
     const speaking = alba.speaking;
     if (speaking && speaking.stop_asked) window.alba.stopAsked(speaking.span);
     const items = wrap.querySelectorAll('li');
+    // Stop Alba stands while she speaks: on her question where the panel shown now holds it, else by itself (R15).
+    const stopAt = speaking && speaking.speaking ? speaking.place_now : undefined;
+    function stopButton() {
+      const stop = el('button', 'stop-alba', albaWords.STOP_ALBA);
+      stop.type = 'button';
+      stop.id = 'stop-alba';
+      stop.dataset.key = 'stop';
+      return stop;
+    }
+    if (stopAt === null || (stopAt !== undefined && !items[stopAt])) {
+      const alone = el('p', 'alba-speaking');
+      alone.appendChild(stopButton());
+      wrap.insertBefore(alone, wrap.querySelector('ul'));
+    }
     let offered = false;
     alba.questions.forEach(function (q, place) {
       const li = items[place];
       if (!li) return;
-      if (speaking && speaking.speaking && speaking.pass === alba.pass && speaking.place === place) {
-        const stop = el('button', 'stop-alba', albaWords.STOP_ALBA);
-        stop.type = 'button';
-        stop.id = 'stop-alba';
-        stop.dataset.key = 'stop';
-        li.appendChild(stop);
-        return;
-      }
+      if (stopAt === place) { li.appendChild(stopButton()); return; }
       if (q.asked) { li.appendChild(el('span', 'asked', albaWords.ASKED)); return; }
       if (!q.fit) return;
       offered = true;

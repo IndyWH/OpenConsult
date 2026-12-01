@@ -51,6 +51,21 @@ def test_ruling_12_the_first_tap_tells_the_patient_then_asks_in_one_span_and_the
     assert audit_details(r, "alba.spoke") == [f"consultation {c.id}: span 1, the telling and pass 1 place 0"]
 
 
+def test_R15_stop_alba_stands_while_she_speaks_when_a_new_pass_lands_with_her_question_moved_or_gone(room):
+    # Found in the walk of run 11a: Stop Alba was drawn only on the tapped pass's place, and a pass that landed while
+    # she spoke took it away. The state now says where her question stands in the panel shown now, or None.
+    r = room()
+    c, _ = attach(r)
+    ready(c)
+    c.alba.ask(PAGE, {"type": "ask", "pass": 1, "place": 3})
+    assert c.page_state()["alba"]["speaking"]["place_now"] == 3
+    show(c, 2, ["A new question?"] + QUESTIONS)                      # moved one down, its words the same
+    speaking = c.page_state()["alba"]["speaking"]
+    assert (speaking["pass"], speaking["place"], speaking["place_now"], speaking["speaking"]) == (1, 3, 4, True)
+    show(c, 3, ["A new question?"])                                   # gone from the panel shown now
+    assert c.page_state()["alba"]["speaking"]["place_now"] is None and c.page_state()["alba"]["speaking"]["speaking"]
+
+
 def test_ruling_12_a_second_tap_asks_straight_away_and_a_cut_telling_is_said_again(room):
     r = room()
     c, voice = attach(r)
