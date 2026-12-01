@@ -12,17 +12,23 @@ plan, which won over the plan. Mail 2 (13:00 UTC): the proof through
 the air, and four points more. Mails 3 and 4 (13:24 and 14:44 UTC): a
 trial of a softer edge, and its change if the trial earned it. Mail 6
 (17:29 UTC): the owner's choice, take that change out again. Mail 7
-(18:45 UTC): the proof through the air run a second time. The
+(18:45 UTC): the proof through the air run a second time. Mail 8
+(22:08 UTC): the owner's room check found one fault of the review
+page, mended (below). The
 spec is 0fdc460 (sha256
 b908480e...), the stage prompt a16085e (stage-prompts/STAGE_11A.md).
-The private report is STAGE11A_REPORT.md in the log folder. Twenty-one
-commits: the build, mail 3's change (56f0429), its revert (dcaae28)
-and the entries', none pushed. The suite: 1701
+The private report is STAGE11A_REPORT.md in the log folder. Twenty-three
+commits: the build, mail 3's change (56f0429), its revert (dcaae28),
+the room check's mend (487a481) and the entries', none pushed. The
+suite: 1704
 passed, none skipped (1589 at the start); each commit's suite ran on
 exactly its own tree. OpenConsult is a research and education
 prototype, not a medical device; every consultation is acted or
-scripted. AWAITING THE OWNER'S ROOM CHECK: one acted consultation in
-one sitting, Alba asking two tapped questions, one stopped half-way.
+scripted. The owner's room check: one acted consultation, seven taps
+(six asked to the end, one stopped); by the record no line meets a
+span, the note cites none of hers, the recording is silent over all
+seven spans, and the telling went out letter for letter. AWAITING THE
+OWNER'S LOOK at the same consultation on the mended review page.
 
 For the patient. A computer voice asks a question only when the doctor
 taps it, one at a time, and the first time says, letter for letter:
@@ -120,6 +126,21 @@ Measured:
 Found in the browser walk and mended: a tap lost when a pass redrew its
 button between press and release; Stop Alba gone when a pass landed
 while she spoke; a failed or cut question shown as asked.
+
+Found in the owner's room check and mended (487a481): on the review
+page a run of lines by one speaker was one block, with her parts after
+it, so one person's answers to several questions ran together and none
+could be told to its question. Now a turn is broken where a part of
+hers falls inside it (alba/pages.py, broken): lines before her above,
+lines after her below as a block of their own with its own line range
+and press; both views. No line, number or word changes; with no part
+of hers the page is the same byte for byte. The live page draws each
+line apart and already placed her by time: not changed.
+NOT MENDED, for the next run to measure and mend: after the first span
+(the telling, so about 12 s of silence) Nemotron wrote nothing for
+about 5.5 s, though the answer began 0.6 s after the silence ended and
+stands in the recording; after spans of about 4 s the answers were
+written. One consultation: likely, not measured.
 
 Every threshold is a named constant and a draft for the owner (the
 report lists them). Made untrue: the README's line "Alba and the
