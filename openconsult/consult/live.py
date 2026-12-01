@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from openconsult.alba.silence import Silence
 from openconsult.consult import recording as recording_module
 from openconsult.consult.cds_pass import run_pass
 from openconsult.consult.consultations import Consultations
@@ -137,6 +138,8 @@ class Consultation:
         self.version = 0
         self.lock = threading.RLock()
         self._pending: list[bytes] = []
+        self.silence: Silence | None = None     # Alba's spans, counted in the microphone's samples (15.15, ruling 4)
+        self.alba = None                         # Alba's part (run 11a), given by the app; told of each span that closes
         self._pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix=f"consultation-{consultation_id}")
         self._pass: Future | None = None
         self._stop_thread: threading.Thread | None = None
@@ -170,6 +173,7 @@ class Consultation:
                           sample_rate=capture.rate)
             self.speech = Speech("starting")
             self.loudness = Loudness(capture.rate)
+            self.silence = Silence(capture.rate)
             self._changed()
         self._open_recording(capture.rate)
         opened = self.speech_door.open(capture.rate, speakers=self.speakers_given)
@@ -230,11 +234,14 @@ class Consultation:
     # -------------------------------------------------------------- sound
 
     def sound(self, pcm: bytes) -> None:
-        """One piece from the page: the file first, so no sound is lost to a
-        failed worker; then the door; then a pass if one is due."""
+        """One piece from the page: first through Alba's silence, the one
+        place where the page's sound enters the consultation (15.15, ruling
+        4; R6); then the file, so no sound is lost to a failed worker; then
+        the door; then a pass if one is due."""
         with self.lock:
             if self.state != LIVE:
                 return
+            pcm = self._through_silence(pcm)
             if self.recording is not None:
                 self.recording.add(pcm)
             if self.loudness is not None:
@@ -247,6 +254,29 @@ class Consultation:
                     threading.Thread(target=self._try_again, name=f"consultation-{self.id}_reopen", daemon=True).start()
                 return
         self._feed(pcm)
+
+    def _through_silence(self, pcm: bytes) -> bytes:
+        if self.silence is None:
+            return pcm
+        pcm = self.silence.apply(pcm)
+        for closed in self.silence.take_closed():
+            if self.alba is not None:
+                self.alba.closed(closed)
+        return pcm
+
+    def begin_span(self, n: int, sound_s: float, tail_s: float) -> float:
+        """Alba's sound is handed to the page: silence from the next sample.
+        The recording's clock at the hand-over, in seconds."""
+        with self.lock:
+            return self.silence.seconds(self.silence.begin(n, sound_s, tail_s))
+
+    def end_speaking(self, held: int = 0) -> float | None:
+        """Her speaking has ended; the tail follows. Where the silence ends, in seconds."""
+        with self.lock:
+            end = self.silence.end_speaking(held) if self.silence is not None else None
+            if end is not None:
+                self._through_silence(b"")          # a tail already passed closes the span now
+            return None if end is None else self.silence.seconds(end)
 
     def _feed(self, pcm: bytes) -> None:
         live = self.speech_door.feed(pcm)
@@ -314,6 +344,11 @@ class Consultation:
             self.state = STOPPING
             self.stop_stage = "speech"
             self.stopped_at = self.clock()
+            if self.alba is not None:
+                self.alba.consultation_stopped()       # her sound is stopped first (15.15, ruling 9)
+            if self.silence is not None:
+                self.silence.stop()                    # an open span closes where the recording ends
+                self._through_silence(b"")
             if self.recording is not None:
                 self.recording.close()
             self.rows.set(self.id, state=STOPPING, stop_stage="speech",
