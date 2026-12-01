@@ -13,7 +13,6 @@ import re
 from array import array
 from pathlib import Path
 
-from openconsult.alba.silence import FADE_S, HUSH_DB
 from openconsult.alba.voice import WorkerVoice
 from openconsult.alba import environment as voice_environment
 from openconsult.bench import alba_fit
@@ -84,11 +83,10 @@ def cmd_alba_wire(args) -> int:
         samples = array("h")
         samples.frombytes(pcm)
         mic = alba_wire.mixed(samples, recording.rate, at_s, her)
-        kept, pcm, closed = alba_wire.silenced_both(mic, recording.rate, at_s, sound_s, float(args.tail), FADE_S, HUSH_DB)
+        pcm, closed = alba_wire.silenced(mic, recording.rate, at_s, sound_s, float(args.tail))
         extra = {"tail_s": float(args.tail), "sound_s": round(sound_s, 3), "numbers": numbers, "voice": stamp,
                  "delay_s": alba_wire.MADE_DELAY_S, "made_tail_s": alba_wire.MADE_TAIL_S, "made_tail_db": alba_wire.MADE_TAIL_DB,
-                 "fade_s": FADE_S, "hush_db": HUSH_DB,     # as the consultation: the recording keeps zeros, the choice hears the hush
-                 "spans": closed, "not_zero": alba_wire.not_zero(kept, recording.rate, closed), "spans_file": str(args.spans)}
+                 "spans": closed, "not_zero": alba_wire.not_zero(pcm, recording.rate, closed), "spans_file": str(args.spans)}
         say(f"her counting voice: {sound_s:.2f} s; {len(closed)} spans; samples not zero over them: {sum(extra['not_zero'])}")
     door = door_for(arm, data)
     try:

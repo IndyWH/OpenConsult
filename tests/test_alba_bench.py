@@ -124,40 +124,6 @@ def test_R6_a_number_word_in_a_span_goes_by_its_own_time_where_the_choice_gives_
     assert marks["stop_by_word_time"] is False and marks["stop_number_words_in_spans"] == 1
 
 
-def test_mail_3_R6_the_bench_gives_the_choice_the_hush_and_the_recording_its_zeros_as_the_consultation_does():
-    from openconsult.alba.silence import FADE_S, HUSH_DB
-    rooms = [array("h", [1000] * (RATE * 12)), array("h", [-3000, 3000] * (RATE * 6))]     # two rooms under the same her
-    her = array("h", [4000] * RATE)
-    given = []
-    for recording in rooms:
-        mic = alba_wire.mixed(recording, RATE, [5.0], her)
-        kept, door, spans = alba_wire.silenced_both(mic, RATE, [5.0], 1.0, 0.3, FADE_S, HUSH_DB)
-        a, b = 5 * RATE, round(spans[0]["silence_to_s"] * RATE)
-        out, sent = array("h"), array("h")
-        out.frombytes(kept)
-        sent.frombytes(door)
-        assert alba_wire.not_zero(kept, RATE, spans) == [0] and any(sent[a:b])     # the recording zero, the choice the hush
-        assert sent[:a] == out[:a] == mic[:a] and sent[b + round(FADE_S * RATE):] == out[b + round(FADE_S * RATE):]
-        plain, plain_spans = alba_wire.silenced(mic, RATE, [5.0], 1.0, 0.3)          # the plain replay: the same spans and zeros
-        assert plain_spans == spans and plain[:2 * b] == kept[:2 * b]
-        given.append(sent[a:b])
-    assert given[0] == given[1]                                        # the hush holds no sample of either room or of her
-
-
-def test_mail_3_the_hush_s_mark_no_more_words_in_a_span_than_without_her_where_the_hush_ran():
-    reference = build(SCRIPT)
-    without = made_result([line(0.0, 2.0, "Tell me about the pain."), line(3.2, 4.0, "It started")])
-    spans = [{"n": 1, "handed_s": 3.0, "ended_s": 5.0, "silence_to_s": 5.6}]
-    with_alba = made_result([line(0.0, 2.0, "Tell me about the pain."), line(3.5, 4.5, "a sound made")], spans)
-    assert "no more words in a span than without her, under the hush" not in alba_wire.score(without, with_alba, reference)["passed"]
-    with_alba["alba"]["hush_db"] = -43.0
-    marks = alba_wire.score(without, with_alba, reference)
-    assert (marks["stop_words_in_spans"], marks["stop_words_in_spans_without"]) == (3, 2)
-    assert marks["passed"]["no more words in a span than without her, under the hush"] is False
-    with_alba["stop"]["lines"] = with_alba["pieces"][0]["lines"] = [line(3.5, 4.5, "made")]
-    assert alba_wire.score(without, with_alba, reference)["passed"]["no more words in a span than without her, under the hush"]
-
-
 def test_ruling_5_the_count_of_questions_fit_to_speak_by_distinct_question_and_by_rule_and_phrase(tmp_path):
     db = tmp_path / "calls.db"
     connection = sqlite3.connect(db)

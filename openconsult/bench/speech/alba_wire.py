@@ -103,20 +103,12 @@ def silenced(mic: array, rate: int, at_s: list[float], sound_s: float, tail_s: f
     span begun at its hand-over and its speaking ended when the page, which
     began her at once, would have said ended; then the tail. Returns what
     the choice and the recording are given, and each span as it closed."""
-    kept, _, spans = silenced_both(mic, rate, at_s, sound_s, tail_s)
-    return kept, spans
-
-
-def silenced_both(mic: array, rate: int, at_s: list[float], sound_s: float, tail_s: float,
-                  fade_s: float = 0.0, hush_db: float | None = None) -> tuple[bytes, bytes, list[dict]]:
-    """As silenced, with the consultation's fade and hush when given: what
-    the recording keeps, what the choice is given, and each span."""
-    silence = Silence(rate, fade_s, hush_db)
+    silence = Silence(rate)
     piece_n = round(PIECE_S * rate)
     hand = {round(t * rate): n for n, t in enumerate(at_s, start=1)}
     ends: dict[int, int] = {}
     spans: dict[int, dict] = {}
-    out, door = bytearray(), bytearray()
+    out = bytearray()
     raw = mic.tobytes()
     for first in range(0, len(mic), piece_n):
         if first in hand:
@@ -127,16 +119,14 @@ def silenced_both(mic: array, rate: int, at_s: list[float], sound_s: float, tail
         if silence.span is not None and silence.span.end is None and silence.received >= ends[silence.span.n]:
             spans[silence.span.n]["ended_s"] = round(silence.received / rate, 3)
             silence.end_speaking(0)
-        kept, given = silence.apply_both(raw[2 * first:2 * (first + piece_n)])
-        out += kept
-        door += given
+        out += silence.apply(raw[2 * first:2 * (first + piece_n)])
         for closed in silence.take_closed():
             spans[closed.n]["silence_to_s"] = round(closed.silence_to / rate, 3)
             spans[closed.n]["by_itself"] = closed.by_itself
     silence.stop()
     for closed in silence.take_closed():
         spans[closed.n]["silence_to_s"] = round(closed.silence_to / rate, 3)
-    return bytes(out), bytes(door), [spans[n] for n in sorted(spans)]
+    return bytes(out), [spans[n] for n in sorted(spans)]
 
 
 def not_zero(pcm: bytes, rate: int, spans: list[dict]) -> list[int]:
@@ -223,8 +213,6 @@ def score(without: dict, with_alba: dict, reference: Reference) -> dict:
         found[f"{name}_number_words_in_spans"] = sum(number_words(p["text"]) for p in pieces if _middle_in(p, spans))
         found[f"{name}_number_words_with"] = sum(number_words(p["text"]) for p in pieces)
         found[f"{name}_number_words_without"] = sum(number_words(p["text"]) for p in lines_of(without)[name])
-        found[f"{name}_words_in_spans"] = sum(len(p["text"].split()) for p in pieces if _middle_in(p, spans))
-        found[f"{name}_words_in_spans_without"] = sum(len(p["text"].split()) for p in lines_of(without)[name] if _middle_in(p, spans))
     # At Stop a word goes by its own time where the choice gives one; the count by the whole line's time is kept beside it.
     found["stop_number_words_in_spans_by_line"] = found["stop_number_words_in_spans"]
     by_word = number_words_in_spans_by_word(with_alba, spans)
@@ -250,8 +238,4 @@ def score(without: dict, with_alba: dict, reference: Reference) -> dict:
         "every sample over a span zero": found["not_zero"] == 0,
         "the patient's words outside spans and tails lost at most 2 %": found["patient_outside_lost_share"] <= OUTSIDE_MARK,
     }
-    if alba.get("hush_db") is not None:
-        # The hush is heard by the choice alone: no more words of lines in a span than without her, live and at Stop (mail 3).
-        found["passed"]["no more words in a span than without her, under the hush"] = all(
-            found[f"{name}_words_in_spans"] <= found[f"{name}_words_in_spans_without"] for name in ("live", "stop"))
     return found
