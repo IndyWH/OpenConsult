@@ -50,6 +50,12 @@
     },
     assessment: function (state, words) {
       const node = document.getElementById('assessment');
+      // Drawn again only when what it shows has changed: a press of Ask with Alba or Stop Alba is never lost because
+      // the button under the mouse was drawn afresh between its press and its release (found in the walk of run 11a).
+      const shown = JSON.stringify([state.background, state.passes, state.alba,
+                                    window.alba ? [window.alba.asking(), window.alba.refused()] : null]);
+      if (node.dataset.shown === shown) return;
+      node.dataset.shown = shown;
       clear(node);
       const panel = state.passes.assessment;
       if (state.background) node.appendChild(el('p', 'mark background', words.EARLIER_NOTES_IN_USE));   // 8.5
