@@ -11,10 +11,11 @@ Run on 1 Dec 2026 by the mailbox, the first run on Opus 5.5. Mail 1
 plan, which won over the plan. Mail 2 (13:00 UTC): the proof through
 the air, and four points more. Mails 3 and 4 (13:24 and 14:44 UTC): a
 trial of a softer edge, and its change if the trial earned it. Mail 6
-(17:29 UTC): the owner's choice, take that change out again. The
+(17:29 UTC): the owner's choice, take that change out again. Mail 7
+(18:45 UTC): the proof through the air run a second time. The
 spec is 0fdc460 (sha256
 b908480e...), the stage prompt a16085e (stage-prompts/STAGE_11A.md).
-The private report is STAGE11A_REPORT.md in the log folder. Twenty
+The private report is STAGE11A_REPORT.md in the log folder. Twenty-one
 commits: the build, mail 3's change (56f0429), its revert (dcaae28)
 and the entries', none pushed. The suite: 1701
 passed, none skipped (1589 at the start); each commit's suite ran on
@@ -104,8 +105,15 @@ Measured:
   number word. MISSED on 2 of 30: the room within 3 dB of its level in
   the 0.5 s after each tail (+4.0 and +9.4 dB). Both rise late rather
   than decay; the room's noise explains one by every figure, and most
-  likely the other, not proven. A second run, as built, waits on the
-  owner's word, with the monitor's speaker the default again.
+  likely the other, not proven. A second run, at e66f202 (the app as
+  at bfef11a), the same speaker and microphone: the check passed
+  (delay 0.19 s); no line at all, and no line began inside a span or
+  within 1 s before one; every sample over the 30 spans zero beyond
+  1 ms of an edge (176 at edges, all at the stored end); the room mark
+  MISSED on 2 of 30 again, on two other spans (+6.1 and +9.4 dB), while
+  the two of the first run passed. Neither stretch has her pitch or
+  matches her last word, and one runs on into the room's own time; the
+  room explains both by every figure. No span failed twice.
 - The count fit to speak on the three stage-3 benches: 94 %, 93 % and
   99 % of distinct questions fit; "diagnos" refuses history questions.
 
