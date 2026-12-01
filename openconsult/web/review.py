@@ -86,7 +86,7 @@ def press_start(start_s: float | None) -> float | None:
     return None if start_s is None else max(0.0, round(start_s - PLAY_LEAD_S, 3))
 
 
-def turns_of(lines: list[dict]) -> list[dict]:
+def turns_of(lines: list[dict], alba_times: list[float] = ()) -> list[dict]:
     """The transcript as the reading view shows it (15.10 rulings 35 and
     42): one entry for each turn of speech by the one rule of
     reading.py, with the numbers of its first and last line and the
@@ -94,10 +94,11 @@ def turns_of(lines: list[dict]) -> list[dict]:
     before its first line's start to the latest end among its lines,
     for lines can overlap. Never a sum of its lines' lengths: lines of
     one word are 0.08 to 0.24 s long by the speech choice's times, and a
-    turn must not be cut short by them. It is how the page is shown:
+    turn must not be cut short by them. A turn is broken where a part of
+    Alba's falls inside it (alba/pages.py). It is how the page is shown:
     nothing of it is stored."""
     found = []
-    entries = reading.entries_of(lines)
+    entries = alba_pages.broken(reading.entries_of(lines), list(alba_times))
     numbers = reading.numbers_of(entries)
     for entry in entries:
         held = entry["lines"]
@@ -297,7 +298,7 @@ def page_data(p, row: dict) -> dict:
     gate_reason = " ".join(w["detail"] or words.WARNING_SENTENCES.get(w["kind"], "") for w in warning_rows if w["kind"] in GATE_REFUSALS)
     choice = CHOICES.get(row["speech_choice"])
     state = note_state(p, row, gate_refused)
-    turns = turns_of(lines)
+    turns = turns_of(lines, alba_pages.times_of(p.said, cid))
     # The chips of each entry (15.13, ruling 71): made now, from its lines as the record holds them and the turns as
     # the page shows them.
     numbers = {line["n"]: turn["number"] for turn in turns for line in turn["lines"]}

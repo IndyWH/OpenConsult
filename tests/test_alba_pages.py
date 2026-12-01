@@ -137,3 +137,83 @@ def test_ruling_4_on_the_live_page_her_words_come_in_the_state_at_their_time_wit
     assert [ln["n"] for ln in live["transcript"]["lines"]] == [1]
     script = client.get("/static/panels.js").text
     assert "albaLine(" in script and "'alba-said'" in script
+
+
+# The owner's room check of run 11a (mail 8): he spoke alone, so his opening and five answers stood as one block, and her
+# sentence and five questions under it. One speaker with lines before, between and after two of her spans: L1 and L2
+# before the first, L3 between, L4 and L5 after the second.
+ALONE = [{"id": k, "start": start, "end": start + 0.4, "text": f"Answer {k}.", "speaker": "S1", "confidence": None}
+         for k, start in ((1, 0.0), (2, 0.6), (3, 2.5), (4, 4.5), (5, 5.1))]
+ALONE_CHECK = {"lines": [{"line": k, "label": "patient"} for k in range(1, 6)]}
+
+
+def alone_lines():
+    return [{"n": ln["id"], "start_s": ln["start"], "end_s": ln["end"], "text": ln["text"], "label": "patient"} for ln in ALONE]
+
+
+def test_ruling_4_of_15_15_a_turn_of_one_speaker_is_broken_where_her_parts_fall_and_her_parts_stand_between():
+    from openconsult.consult import reading
+    from openconsult.web.review import turns_of
+    lines = alone_lines()
+    rows = [row(1, 1, TELLING, "Hello.", 1.2, silence_to=2.3), row(2, 1, QUESTION, "Where?", 1.2, offset=0.5, silence_to=2.3),
+            row(3, 2, QUESTION, "When?", 3.5, silence_to=4.3)]
+    times = [e["began_s"] for e in pages.entries_of(rows)]
+    turns = turns_of(lines, times)
+    assert [(t["number"], t["first"], t["last"], t["speaker"]) for t in turns] == [(1, 1, 2, "patient"), (2, 3, 3, "patient"),
+                                                                                    (3, 4, 5, "patient")]
+    assert [(t["play_s"], t["end_s"]) for t in turns] == [(0.0, 1.0), (1.5, 2.9), (3.5, 5.5)]     # each its own press
+    assert [ln for t in turns for ln in t["lines"]] == lines                                         # no line moves or changes
+    before, after = pages.placed(pages.entries_of(rows), turns)
+    assert {k: [e["words"] for e in v] for k, v in before.items()} == {2: ["Hello.", "Where?"], 3: ["When?"]} and after == []
+    # With no part of hers the turns are as the one rule of reading.py makes them: one block.
+    assert turns_of(lines, []) == turns_of(lines) and [(t["first"], t["last"]) for t in turns_of(lines)] == [(1, 5)]
+    assert pages.broken(reading.entries_of(lines), []) == reading.entries_of(lines)
+
+
+def alone_reviewed(tmp_path, clock, machine):
+    from tests.test_review_page import run_through
+    worker = MadeUpWorker(live=[[ln] for ln in ALONE])
+    return run_through(tmp_path, clock, machine, nemotron_doors(worker), engine_with(label_check=[ALONE_CHECK]), pieces=6)
+
+
+def said_twice(p):
+    from openconsult.alba.said import ENDED, Part
+    p.said.add_span(1, 1, [Part(TELLING, alba_words.TELLING, 1, None, 0.0, 0.4), Part(QUESTION, QUESTIONS[0], 1, 0, 0.5, 0.3)],
+                    1.2, 0.3, {})
+    p.said.end_span(1, 1, ENDED, 2.0, None)
+    p.said.silence_ended(1, 1, 2.3)
+    p.said.add_span(1, 2, [Part(QUESTION, QUESTIONS[3], 1, 3, 0.0, 0.4)], 3.5, 0.3, {})
+    p.said.end_span(1, 2, ENDED, 4.0, None)
+    p.said.silence_ended(1, 2, 4.3)
+
+
+def test_ruling_4_of_15_15_both_views_of_the_review_page_draw_lines_her_part_lines_her_part_lines(tmp_path, clock, machine):
+    app, client, c = alone_reviewed(tmp_path, clock, machine)
+    p = app.state.parts
+    assert [ln["n"] for ln in p.consultations.transcript_lines(1)] == [1, 2, 3, 4, 5]
+    said_twice(p)
+    raw = client.get("/consultations/1").text
+    passages = raw.split('id="passages"')[1].split('id="final-transcript"')[0]
+    order = [passages.index(mark) for mark in ('id="passage-1" data-first="1"', 'data-alba="1"', 'data-alba="2"',
+                                                'id="passage-2" data-first="3"', 'data-alba="3"', 'id="passage-3" data-first="4"')]
+    assert order == sorted(order) and 'id="passage-4"' not in passages
+    advanced = raw.split('id="final-transcript"')[1]
+    order = [advanced.index(mark) for mark in ('id="turn-1"', "[1–2]", 'data-alba="1"', 'data-alba="2"', 'id="turn-3"', "[3]",
+                                               'data-alba="3"', 'id="turn-4"', "[4–5]")]
+    assert order == sorted(order)
+    for view in (passages, advanced):
+        assert view.count('class="play-stretch') == 3                   # each block its own press to play
+        assert [int(n) for n in re.findall(r'id="(?:passage|turn)-line-(\d+)"', view)] == [1, 2, 3, 4, 5]   # numbers unchanged
+        held = re.findall(r'id="(?:passage|turn)-line-(\d+)" data-part>([^<]*)<', view)
+        assert held and all(text == f"Answer {n}." for n, text in held)  # no word of a line moves from its line
+    assert raw.count('class="alba-said"') == 6                          # her three parts, once in each view, never a line
+    assert len(p.consultations.transcript_lines(1)) == 5
+
+
+def test_ruling_4_of_15_15_with_no_part_of_hers_the_review_page_is_drawn_byte_for_byte_as_before(tmp_path, clock, machine,
+                                                                                                 monkeypatch):
+    app, client, c = alone_reviewed(tmp_path, clock, machine)
+    now = client.get("/consultations/1").text
+    monkeypatch.setattr(pages, "broken", lambda entries, times: entries)          # the page as drawn before the mend
+    assert client.get("/consultations/1").text == now
+    assert now.count('class="play-stretch passage-play"') == 1 and "[1–5]" in now   # one speaker alone: one block

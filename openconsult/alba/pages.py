@@ -45,6 +45,30 @@ def placed(entries: list[dict], turns: list[dict]) -> tuple[dict, list]:
     return before, after
 
 
+def times_of(said, consultation_id: int) -> list[float]:
+    """The time of each of her parts as the pages place it: where the review
+    page breaks a turn, so an answer stands under the question it answers
+    (15.15, ruling 4; the owner's room check of run 11a)."""
+    return [entry["began_s"] for entry in entries_of(said.of(consultation_id) if said is not None else [])]
+
+
+def broken(entries: list[dict], times: list[float]) -> list[dict]:
+    """The reading view's entries, each broken where a part of hers falls
+    between two of its lines: the lines that began by her time above, the
+    rest below as an entry of its own, same speaker. No line moves, joins
+    or changes; with no part of hers the entries are as given."""
+    out = []
+    for entry in entries:
+        held = [entry["lines"][0]]
+        for line in entry["lines"][1:]:
+            if any((held[-1]["start_s"] or 0.0) <= t < (line["start_s"] or 0.0) for t in times):
+                out.append({**entry, "lines": held})
+                held = []
+            held.append(line)
+        out.append({**entry, "lines": held})
+    return out
+
+
 def for_review(said, consultation_id: int, turns: list[dict], player: dict) -> dict:
     """Her words at their place by time, never a line, and her silences
     marked on the player's strip (15.15, ruling 4): what the review page adds."""
