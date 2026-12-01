@@ -153,6 +153,21 @@ def _middle_in(piece: dict, spans: list[dict]) -> bool:
     return any(s["handed_s"] <= middle <= s["silence_to_s"] for s in spans)
 
 
+def number_words_in_spans_by_word(result: dict, spans: list[dict]) -> int | None:
+    """Number words at Stop whose own time falls in a span, where the choice
+    gave its words their times (WhisperX does); None where it gave none. A
+    word the choice left without a time goes by its own segment's."""
+    segments = result["stop"].get("raw") or []
+    if not any("start" in w for seg in segments for w in seg.get("words") or []):
+        return None
+    found = 0
+    for seg in segments:
+        for w in seg.get("words") or []:
+            timed = w if "start" in w and "end" in w else seg
+            found += number_words(w.get("word") or "") if _middle_in(timed, spans) else 0
+    return found
+
+
 def lines_of(result: dict) -> dict[str, list[dict]]:
     """The live lines and the lines at Stop, as the choice gave them."""
     return {"live": live_pieces(result), "stop": [{"start": ln["start"], "end": ln["end"], "text": ln["text"]}
@@ -198,6 +213,12 @@ def score(without: dict, with_alba: dict, reference: Reference) -> dict:
         found[f"{name}_number_words_in_spans"] = sum(number_words(p["text"]) for p in pieces if _middle_in(p, spans))
         found[f"{name}_number_words_with"] = sum(number_words(p["text"]) for p in pieces)
         found[f"{name}_number_words_without"] = sum(number_words(p["text"]) for p in lines_of(without)[name])
+    # At Stop a word goes by its own time where the choice gives one; the count by the whole line's time is kept beside it.
+    found["stop_number_words_in_spans_by_line"] = found["stop_number_words_in_spans"]
+    by_word = number_words_in_spans_by_word(with_alba, spans)
+    found["stop_by_word_time"] = by_word is not None
+    if by_word is not None:
+        found["stop_number_words_in_spans"] = by_word
     page = build_page("stop", stop_pieces(with_alba), reference)
     heard_with = {spoken for spoken, word in page.at_spoken.items() if page.kind_of.get(word) == "heard"}
     by_place = {"under": [0, 0], "tail": [0, 0], "outside": [0, 0]}

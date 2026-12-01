@@ -97,6 +97,33 @@ def test_review_point_4_the_marks_count_the_patient_s_words_under_a_span_in_a_ta
     assert not marks["passed"]["no more number words than without her"]
 
 
+def test_R6_a_number_word_in_a_span_goes_by_its_own_time_where_the_choice_gives_words_their_times():
+    """Mail 2 of run 11a, point 6: a long line whose middle falls in a span no longer counts its number word as in the
+    span when the word's own time is outside it; a word with no time goes by its segment's; both counts are kept."""
+    reference = build(SCRIPT)
+    without = made_result([line(0.0, 2.0, "Tell me about the pain.")])
+    spans = [{"n": 1, "handed_s": 3.0, "ended_s": 5.0, "silence_to_s": 5.6}]
+    with_alba = made_result([line(0.0, 8.0, "There was one odd moment.")], spans)
+    with_alba["pieces"] = [{"lines": [line(0.0, 1.0, "There was one"), line(6.0, 6.6, "odd moment.")]}]     # live, by line
+    with_alba["stop"]["raw"] = [{"start": 0.0, "end": 8.0, "text": "There was one odd moment.",
+                                 "words": [{"word": "There", "start": 0.1, "end": 0.3}, {"word": "was", "start": 0.3, "end": 0.5},
+                                           {"word": "one", "start": 0.6, "end": 0.9}, {"word": "odd", "start": 6.0, "end": 6.2},
+                                           {"word": "moment.", "start": 6.2, "end": 6.6}]}]
+    marks = alba_wire.score(without, with_alba, reference)
+    assert marks["stop_by_word_time"] is True
+    assert (marks["stop_number_words_in_spans"], marks["stop_number_words_in_spans_by_line"]) == (0, 1)
+    assert marks["passed"]["no number word in a span"] is True
+    # A number word the choice gave no time goes by its segment's, here inside the span.
+    with_alba["stop"]["raw"] = [{"start": 3.5, "end": 4.5, "text": "ten", "words": [{"word": "ten"}]},
+                                {"start": 0.0, "end": 1.0, "text": "There", "words": [{"word": "There", "start": 0.1, "end": 0.3}]}]
+    marks = alba_wire.score(without, with_alba, reference)
+    assert marks["stop_number_words_in_spans"] == 1 and not marks["passed"]["no number word in a span"]
+    # A choice that gives no word its time (Nemotron's stored result) is scored by the line, as before.
+    with_alba["stop"]["raw"] = []
+    marks = alba_wire.score(without, with_alba, reference)
+    assert marks["stop_by_word_time"] is False and marks["stop_number_words_in_spans"] == 1
+
+
 def test_ruling_5_the_count_of_questions_fit_to_speak_by_distinct_question_and_by_rule_and_phrase(tmp_path):
     db = tmp_path / "calls.db"
     connection = sqlite3.connect(db)
