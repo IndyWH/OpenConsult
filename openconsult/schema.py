@@ -5,7 +5,7 @@ one, so an existing data folder is brought forward step by step.
 Each stage makes only the tables it uses (spec 15.6).
 """
 
-VERSION = 14
+VERSION = 15
 
 MIGRATIONS = {
     1: """
@@ -723,5 +723,48 @@ CREATE TABLE teaching_flag (
     note TEXT NOT NULL,
     scenario TEXT NOT NULL
 );
+""",
+    15: """
+CREATE TABLE alba_said (
+    id INTEGER PRIMARY KEY,
+    consultation_id INTEGER NOT NULL REFERENCES consultation(id),
+    n INTEGER NOT NULL,
+    span INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('telling', 'question')),
+    words TEXT NOT NULL,
+    pass_n INTEGER,
+    place INTEGER,
+    offset_s REAL NOT NULL,
+    sound_s REAL NOT NULL,
+    began_s REAL NOT NULL,
+    played_s REAL,
+    ended_s REAL,
+    how TEXT CHECK (how IN ('ended', 'stopped', 'failed', 'page_gone', 'by_itself', 'consultation_stopped')),
+    cut_s REAL,
+    told INTEGER,
+    failure TEXT,
+    silence_to_s REAL,
+    tail_s REAL NOT NULL,
+    voice TEXT NOT NULL,
+    made_at TEXT NOT NULL,
+    UNIQUE (consultation_id, n)
+);
+CREATE TABLE alba_check (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    speaker TEXT NOT NULL,
+    microphone TEXT NOT NULL,
+    heard INTEGER,
+    level_db REAL,
+    room_db REAL,
+    delay_s REAL,
+    tail_s REAL,
+    answer TEXT CHECK (answer IN ('yes', 'no')),
+    passed INTEGER NOT NULL,
+    failure TEXT CHECK (failure IN ('no', 'not_heard', 'tail_over', 'play_failed', 'mic_refused')),
+    voice TEXT
+);
+ALTER TABLE consultation ADD COLUMN alba_voice INTEGER;
+ALTER TABLE consultation ADD COLUMN alba_check_id INTEGER;
 """,
 }

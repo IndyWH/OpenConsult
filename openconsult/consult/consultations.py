@@ -26,7 +26,8 @@ SWAPPED = {"doctor": "patient", "patient": "doctor"}
 LABELS = ("doctor", "patient", "unsure")
 SETTABLE = ("stopped_at", "final_at", "speech_stamp", "echo_cancellation", "noise_suppression", "auto_gain",
             "sample_rate", "doctor_speaker", "recording_file", "loudness", "stop_raw", "state", "stop_stage",
-            "speech_failure", "recording_format", "conversion_failure", "audio_deleted_at")
+            "speech_failure", "recording_format", "conversion_failure", "audio_deleted_at", "alba_voice",
+            "alba_check_id")
 FORMATS = ("wav", "opus")
 
 

@@ -61,11 +61,13 @@ ROW_DELETIONS = (
     ("passes", "DELETE FROM cds_pass WHERE consultation_id = ?"),
     ("guideline_answers", "DELETE FROM guideline_answer WHERE consultation_id = ?"),
     ("model_calls", "DELETE FROM model_call WHERE consultation_id = ?"),
+    # What Alba said in it (run 11a): text of hers alone, never a line of the transcript.
+    ("things_alba_said", "DELETE FROM alba_said WHERE consultation_id = ?"),
     ("consultation", "DELETE FROM consultation WHERE id = ?"),
 )
 
 
-WHEN_ANY = ("speech_sessions", "recordings_sent")
+WHEN_ANY = ("speech_sessions", "recordings_sent", "things_alba_said")
 
 
 @dataclass(frozen=True)
@@ -79,8 +81,8 @@ class Deleted:
 
     def line(self) -> str:
         """The audit line: numbers only, never words."""
-        # The rows of run 9b are named only where a consultation has any: a consultation whose connection was never
-        # lost and whose recording was never sent has none, and its line reads as it always did.
+        # The rows of runs 9b and 11a are named only where a consultation has any: a consultation whose connection was
+        # never lost, whose recording was never sent and where Alba never spoke has none, and its line reads as it always did.
         parts = ", ".join(f"{self.counts[name]} {name.replace('_', ' ')}" for name, _ in ROW_DELETIONS
                           if name != "consultation" and (name not in WHEN_ANY or self.counts[name]))
         file_part = f"1 recording file, {self.file_bytes} bytes" if self.file_name else "no recording file"
