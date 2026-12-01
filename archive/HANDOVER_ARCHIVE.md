@@ -3,6 +3,123 @@
 The older entries of HANDOVER.md, moved here as it passed 500 lines
 (spec 5.3). Newest first. Not read by default.
 
+## 2026-11-21. Step 9f: the review page opens in a simple view of the note and of the transcript, an edited entry is marked, two lines for two things in the cloud
+
+Run on 21 Nov 2026 by the mailbox, one plan gate (the owner's okay at
+08:35, his words: Noted. Choice A.), under Cowork's review of the plan
+with changes A to E. The spec is 6d9e048 (sha256 cce162a5...), the
+stage prompt 696daae (stage-prompts/STAGE_09F.md). The private report
+is STAGE9F_REPORT.md in the log folder. Eighteen commits, none pushed:
+fifteen to the first report (78aabbe), one by mail 2, two by mail 3,
+this entry's last line among them. The suite: 1420 passed in about
+152 s, none skipped (1358 at the start). No model was called, no key
+read, nothing left the machine. No prompt file, frame or form changed;
+the tables stay at version 13.
+
+THREE THINGS BY MAIL 3 (21 Nov 2026, the owner's word A at 10:41).
+- The passage of a guideline in the live page's pop-up, measured in
+  the browser on 385ad5e and on this head: the same in every figure
+  (margins 14.4 px above and below, ink black, 14.4 px on 21.6 px, the
+  window not moved by the press). Nothing changed. On the build of
+  before mail 2 it had no margin above, 11.2 px below and the page's
+  ink: the fault that f0aa28a closed.
+- A page of 130 turns in the simple transcript, at 1280 and 420 px:
+  all clear and nothing cut, but a number of three figures was 6 px
+  wider, so the speaker's word began 6 px further right from passage
+  100. The number has one width for one to three figures (3248873).
+- This entry's count of commits.
+Noticed there, older than this step and not touched: on the live page
+a press on a mark of the Guidelines pane took three to five presses to
+open the pop-up, on 385ad5e and on this head alike, in a made
+consultation whose page is sent sound by the browser's made
+microphone. Likely the pane being drawn afresh under the press; not
+measured.
+
+ONE MEND BY MAIL 2 (21 Nov 2026, the owner's word A at 10:10): a
+passage of the simple transcript is laid out as v1 showed its
+transcript. Its number, the speaker's word and the play stand in a
+column of one width at the left; its words in a column of their own,
+every wrapped line under the first word; the speaker's word in the
+page's ink and heavier. Under 600 px the words stand under the head.
+Seen in the browser at 1280 and 420 px for both made pages. The rules
+are scoped to #passages, for the passage of a guideline on the live
+page has the same class name and had taken three of them.
+
+For the patient. After Stop the doctor reads the note as plain words
+under its four headings, whole and wrapped, so that a wrong dose is
+seen and not lost among boxes and 20 to 55 line numbers. Each entry
+carries one small chip for each turn of speech it rests on; a press
+shows that turn in the transcript, marked. An entry that rests on
+nothing that was said still says so. An entry the doctor changed
+stands on green with the word Edited, in both views.
+
+- Two views of one page (15.13, rulings 46 and 71 to 75; Cowork's
+  ruling on the plan's item 2). Each area carries data-view and the
+  style sheet shows that view. The note is one piece for both: the
+  simple view shows the words the print sheet already had, so no word
+  of it is sent twice. The transcript gains a block of passages
+  (#passages) before the turns, so its words are sent once more:
+  measured on a made page of 240 one-word lines, 297,121 bytes before
+  and 327,933 after, 101 bytes a line where a line costs 1,043. The
+  advanced view is each area as it stood at 385ad5e, proven piece for
+  piece, plus one hidden number in each turn.
+- The choice of view is the browser's: noted in the session store when
+  the page is left (two names and a time), read once at the next load
+  if not older than 15 s, before place.js. With no script each press is
+  a link (?note=advanced&transcript=advanced#area), and the app sends
+  an area advanced where the page comes back to something that stands
+  there alone (a refused Save, lines=open, the check's waits and
+  outcome). With no script a Save that was taken comes back simple.
+- The number of a turn and the chips: two pure rules in
+  consult/reading.py (numbers_of, chips_of); nothing stored, no model
+  reads them.
+- An entry corrected where it stands (ruling 72), in review.js: a
+  click or Enter, a field in place, saved on leaving or Enter through
+  the address of today. Nothing typed is lost without a word: after a
+  refusal, an error, no answer (30 s) or an ended login the field
+  stays open and the entry says why. A press that loads the page waits
+  for a save on its way (rows.js) and is dropped if it failed; a
+  change of view never hides words not saved, either way (change A).
+- The mark of an edited entry (ruling 75): text differs from
+  model_text. Green #D3ECD9, ink on it 12.38 to 1; the yellow of a
+  doubted name 12.67 to 1; the two are equally light, so the word
+  carries the mark. Not in the copy text, the approved text or print.
+- Two lines for two things in the cloud (ruling 76): where_lines gives
+  each thing a line that begins In the cloud:. Eleven sentences of the
+  owner's are proven letter for letter (tests/test_two_cloud_lines.py).
+- Two flags of 9c: a transcript that came back with no words has the
+  owner's reason (UPLOAD_NO_WORDS); the picture of This machine is
+  described to a screen reader by the lines above it.
+- web/review.py: its five edits moved to web/review_edits.py; 544
+  lines (636 before). GitHub's check lists its 40 slowest tests and
+  has a limit of 90 minutes; nothing mended on a guess.
+
+Seen in a real browser (this machine's Chrome, cut off, a profile that
+had seen 385ad5e; it ran the built scripts): each line of Done when you
+see; every way a save ends; the keyboard alone; the lock held by an
+unsaved field; scripts off; a passage's play by the sound that comes
+out (within 0.01 s); 420 px. Five faults found there and mended in two
+commits (8c965d6, e26e282): the worst, two functions of review.js with
+one name, which no test can reach.
+
+Older tests restated, old words kept: five of run 9c (four for the one
+long line, one for the old reason). None for the two views.
+
+Flags for the owner, each in the report: the drafts he meets on screen
+(Edited; Saved.) and those he does not (the sentences for words not
+saved, the reader's sentences); a return to the page within 15 s finds
+the view chosen; the 30 s limit and two reasons were added after the
+plan; words.py (1,329 lines) and schema.py are over their targets.
+
+Made untrue, and put right: the README (the two views; one line for the
+paper), CLAUDE.md's run line. The entry of run 9b moved to the archive.
+Not mine to write: the spec's details of 9f still give the reason of a
+transcript with no words as a draft, and it is the owner's since his
+word of 08:35; and they do not yet hold changes A and B of the plan
+review. No help page exists.
+
+Next: the owner's room check of step 9f, one sitting.
+
 ## 2026-11-18. Run 9c: one picture of This machine, a tick or a choice that saves by itself, the mends from the room check of run 9b, and the two thresholds of the gate within the owner's bounds
 
 Run on 17, 18 and 20 Nov 2026 by the mailbox, as one run in two halves
