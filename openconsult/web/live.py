@@ -13,6 +13,8 @@ import json
 from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
 
 from openconsult import words
+from openconsult.alba import words as alba_words
+from openconsult.alba.speaking import Handed
 from openconsult.consult import earlier, speakers, stop as stop_module
 from openconsult.consult.live import ANSWERED, FINAL, LIVE, Capture
 from openconsult.settings.path import path_of
@@ -39,10 +41,17 @@ SCRIPT_WORDS = ("LISTENING", "WAITING_FOR_WORDS", "PASS_RUNNING", "FROM_EARLIER_
                 "GUIDELINE_SEARCHING", "GUIDELINE_FOR", "GUIDELINE_NOT_COVERED", "GUIDELINE_MODEL_SAID", "GUIDELINE_FAILED",
                 "GUIDELINE_INDEX_MODEL", "GUIDELINE_FROM_EARLIER", "GUIDELINE_PROVENANCE", "GUIDELINE_CITED",
                 "GUIDELINE_SOURCE_LINE", "GUIDELINE_PASSAGE_TITLE")
+# Alba's (run 11a), from her own file of sentences, handed to the scripts in a block of their own.
+ALBA_SCRIPT_WORDS = ("ASK_WITH_ALBA", "STOP_ALBA", "ALBA_ASKED", "ALBA_SAID", "ASKED", "STOPPED_BY_YOU", "PLAY_FAILED",
+                     "TAP_SPEAKING", "NOT_TOLD")
 
 
 def script_words() -> dict:
     return {name: getattr(words, name) for name in SCRIPT_WORDS}
+
+
+def alba_script_words() -> dict:
+    return {name: getattr(alba_words, name) for name in ALBA_SCRIPT_WORDS}
 
 
 def running(request: Request, consultation_id: int):
@@ -89,6 +98,7 @@ def live_page(request: Request, user, consultation, refused=None):
     p = parts(request)
     return render(request, "live.html", user=user, active="new_patient", consultation=consultation, state=state,
                   state_json=json.dumps(state), words_json=json.dumps(script_words()),
+                  alba_words_json=json.dumps(alba_script_words()),
                   model_line=model_line(request, consultation), patient=consultation.patient, piece_s=PIECE_S,
                   earlier=earlier_panel(p, consultation),
                   # The cloud mark, for the whole consultation, by the path it started with (15.13, ruling 5).
@@ -211,19 +221,24 @@ async def sound(websocket: WebSocket, consultation_id: int):
         return
     await websocket.accept()
     sent = -1
+    page = object()            # this page, which alone plays the span it asked for (15.15, ruling 4)
     try:
         sent = await _send_state(websocket, consultation, sent)
         while True:
             message = await websocket.receive()
             if message["type"] == "websocket.disconnect":
                 break
-            await _handle(consultation, message)
+            await _handle(consultation, message, websocket, page)
             sent = await _send_state(websocket, consultation, sent)
     except WebSocketDisconnect:
         pass
+    finally:
+        # The page has gone: its script stopped her sound as it closed, so her span ends here (ruling 4).
+        if consultation.alba is not None:
+            consultation.alba.page_gone(page)
 
 
-async def _handle(consultation, message: dict) -> None:
+async def _handle(consultation, message: dict, websocket: WebSocket | None = None, page=None) -> None:
     if message.get("bytes"):
         await asyncio.to_thread(consultation.sound, message["bytes"])
         return
@@ -239,6 +254,33 @@ async def _handle(consultation, message: dict) -> None:
             await asyncio.to_thread(consultation.begin_sound, capture)
     elif data.get("type") == "acknowledge":
         consultation.acknowledge(str(data.get("key", "")))
+    elif consultation.alba is not None and data.get("type") in ALBA_MESSAGES:
+        await _alba(consultation.alba, data, websocket, page)
+
+
+ALBA_MESSAGES = ("ask", "alba", "stop_alba", "devices")
+
+
+async def _alba(alba, data: dict, websocket: WebSocket | None, page) -> None:
+    """A tap (by its pass and place), the page's word on the span it plays,
+    Stop Alba from another page, or the speaker and microphone in use."""
+    kind = data["type"]
+    if kind == "ask":
+        done = await asyncio.to_thread(alba.ask, page, data)
+        if websocket is None:
+            return
+        if isinstance(done, Handed):
+            # The span has begun: the header, then her sound, on the line that carries the microphone's sound.
+            await websocket.send_text(json.dumps(done.header))
+            await websocket.send_bytes(done.pcm)
+        else:
+            await websocket.send_text(json.dumps({"type": "alba_refused", "sentence": done.sentence}))
+    elif kind == "alba":
+        alba.page_said(page, data)
+    elif kind == "stop_alba":
+        alba.stop_pressed(page)
+    else:
+        alba.devices_from(data.get("speaker"), data.get("microphone"))
 
 
 async def _send_state(websocket: WebSocket, consultation, sent: int) -> int:

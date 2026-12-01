@@ -81,6 +81,9 @@ class Passes:
         self.history: list[AlarmShown] = []
         self.acknowledged: set[str] = set()
         self.results: list[dict] = []
+        # What each panel showed, by its number: its questions and its differentials' names, the server's own
+        # record from which Alba takes the words of a tapped question (15.15, ruling 5; V1_LESSONS 4.19).
+        self.shown: dict[int, tuple[list, list]] = {}
 
     # ------------------------------------------------------------ when
 
@@ -119,6 +122,11 @@ class Passes:
                                        alarm_key(state, alarm.actions)))
 
     def _show_assessment(self, n: int, result: PassResult) -> None:
+        self._set_panel(n, result)
+        panel = self.panel
+        self.shown[n] = (list(panel.questions), [d.get("condition") for d in panel.differentials if isinstance(d, dict)])
+
+    def _set_panel(self, n: int, result: PassResult) -> None:
         assessment = result.assessment
         if assessment.ok:
             self.panel = Panel(n, list(assessment.differentials), list(assessment.questions), list(assessment.signs),

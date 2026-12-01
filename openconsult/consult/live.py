@@ -449,6 +449,7 @@ class Consultation:
                 },
                 "passes": self.passes.state(),
                 "guidelines": self.guideline.state() if self.guideline is not None else None,
+                "alba": self.alba.state() if self.alba is not None else None,
             }
 
 

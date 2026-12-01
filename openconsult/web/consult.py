@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from openconsult import words
+from openconsult.alba.speaking import Speaking
 from openconsult.consult import background, earlier
 from openconsult.consult.live import SPEAKERS, Consultation
 from openconsult.llm import claude
@@ -359,6 +360,10 @@ def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, ear
                                 p.settings.data_folder, p.clock, on_stop=p.finaliser, notes=p.notes, converter=p.converter,
                                 background=block, guidelines=p.guidelines, whole=p.whole)
     consultation.on_final = _on_final(p)
+    # Alba's voice and the sound check in force, held from Start to the end like the path (7.3; 15.15, ruling 6).
+    voice_on, check = p.stored.alba_voice, p.alba_checks.last_passed()
+    p.consultations.set(cid, alba_voice=int(voice_on), alba_check_id=check["id"] if check else None)
+    consultation.alba = Speaking(consultation, p.voice, p.said, voice_on, check)
     p.running[cid] = consultation
     p.audit.record("consultation.started", f"consultation {cid}, patient {patient.id}, {minutes} minutes")
     p.logins.consultation_running = True

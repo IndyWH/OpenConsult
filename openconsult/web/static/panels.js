@@ -51,7 +51,9 @@
       node.appendChild(list(words.DIFFERENTIALS, panel.differentials, words, function (d) {
         return d.condition + ' (' + d.likelihood + '): ' + d.rationale; }));
       markRed(node, panel, state.passes.alarm, words);
-      node.appendChild(list(words.QUESTIONS, panel.questions, words, function (q) { return q; }));
+      const questions = list(words.QUESTIONS, panel.questions, words, function (q) { return q; });
+      node.appendChild(questions);
+      albaMarks(questions, state);
       node.appendChild(list(words.SIGNS, panel.signs, words, function (s) { return s; }));
     },
     alarm: function (state, words) {
@@ -91,6 +93,42 @@
       document.getElementById('spinner').hidden = !state.spinning;
     },
   };
+
+  // Alba's press on each question the app found fit to speak, Asked, or Stop Alba where she speaks (15.15, rulings
+  // 5 and 9; R14, R15): drawn from the app's state; the sound and what a press sends are live.js's.
+  let albaWords = null;
+  function albaMarks(wrap, state) {
+    const alba = state.alba;
+    if (!alba || !window.alba || alba.pass !== state.passes.assessment.n) return;
+    if (!albaWords) albaWords = JSON.parse(document.getElementById('alba-words').textContent);
+    const speaking = alba.speaking;
+    if (speaking && speaking.stop_asked) window.alba.stopAsked(speaking.span);
+    const items = wrap.querySelectorAll('li');
+    let offered = false;
+    alba.questions.forEach(function (q, place) {
+      const li = items[place];
+      if (!li) return;
+      if (speaking && speaking.speaking && speaking.pass === alba.pass && speaking.place === place) {
+        const stop = el('button', 'stop-alba', albaWords.STOP_ALBA);
+        stop.type = 'button';
+        stop.id = 'stop-alba';
+        stop.addEventListener('click', window.alba.stopPressed);
+        li.appendChild(stop);
+        return;
+      }
+      if (q.asked) { li.appendChild(el('span', 'asked', albaWords.ASKED)); return; }
+      if (!q.fit) return;
+      offered = true;
+      const button = el('button', 'ask-alba', albaWords.ASK_WITH_ALBA);
+      button.type = 'button';
+      button.disabled = Boolean(alba.off) || window.alba.asking();
+      if (alba.off) button.title = alba.off;
+      button.addEventListener('click', function () { window.alba.press(alba.pass, place); });
+      li.appendChild(button);
+    });
+    if (offered && alba.off) wrap.appendChild(el('p', 'mark alba-off', alba.off));
+    if (window.alba.refused()) wrap.appendChild(el('p', 'failed alba-refused', window.alba.refused()));
+  }
 
   // The red mark (15.11 ruling 9): the names the app matched are marked and
   // become a press that shows the alarm's reasoning and actions.

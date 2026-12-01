@@ -22,3 +22,26 @@ VOICE_NOT_INSTALLED = "Alba's voice is not installed on this computer."
 VOICE_OFF = "Alba's voice is switched off."
 VOICE_NOT_READY = "Alba's voice is starting."
 VOICE_STOPPED = "Alba's voice stopped: {reason}"
+
+# The live page (the details of run 11a: drafts).
+ASK_WITH_ALBA = "Ask with Alba"
+STOP_ALBA = "Stop Alba"
+ALBA_ASKED = "Alba asked"
+ALBA_SAID = "Alba said"
+ASKED = "Asked"
+# Where the browser gives no name for the speaker or the microphone (a draft; the owner's word).
+NOT_TOLD = "Not told by this browser"
+STOPPED_BY_YOU = "(stopped by you)"
+PLAY_FAILED = "Alba's voice could not be played: {reason}"
+# Why a tap is switched off (R15), each a draft of run 11a.
+TAP_NOT_INSTALLED = "Alba's voice is not installed on this computer."
+TAP_OFF_AT_START = "Alba's voice was off when this consultation started."
+TAP_NO_CHECK = "The sound check has not passed for this speaker and microphone. Run it in Settings, Alba."
+TAP_DEVICE_CHANGED = "The speaker or the microphone has changed since the sound check. Run it again in Settings, Alba."
+TAP_SPEAKING = "Alba is speaking."
+TAP_NO_MICROPHONE = "The microphone has not started yet."
+# A press the server refused (R15: never swallowed); the page shows it beside the questions.
+TAP_NOT_FIT = "This question is not one Alba can ask."
+TAP_GONE = "This question is no longer on the panel."
+TAP_ASKED = "Alba has asked this question already."
+TAP_STOPPED = "The consultation has stopped."

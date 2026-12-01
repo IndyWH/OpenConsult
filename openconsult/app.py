@@ -18,6 +18,9 @@ from openconsult.consult.consultations import Consultations
 from openconsult.consult.letter_rows import Letters
 from openconsult.consult.note_rows import Notes
 from openconsult.db import Database, open_database
+from openconsult.alba.checks import Checks
+from openconsult.alba.said import Said
+from openconsult.alba.voice import make_voice
 from openconsult.guidelines.embedder import make_embedder
 from openconsult.guidelines.panel import Guidelines
 from openconsult.guidelines.search import Index
@@ -120,6 +123,9 @@ class Parts:
     start_tests: StartTests = None                 # the tests that run beside a view of the Start screen (9c)
     sizes: Sizes = None                            # the sizes of what is installed in the data folder, measured once (9c)
     teaching: Teaching = None                      # teaching mode: its bank and its own rows, kept apart (R24; 10b)
+    voice: object = None                           # the door to Alba's voice, or nothing behind it where not installed (11a)
+    said: Said = None                              # the record of Alba's words (11a)
+    alba_checks: Checks = None                     # the sound checks (11a)
     clock: Clock = now_local
     finaliser: Callable | None = None              # Stop in order (stop.py), given to each consultation
 
@@ -141,14 +147,16 @@ def build_app(settings: Settings, machine: Machine | None = None, clock: Clock =
               engines: dict | None = None, speech: SpeechDoor | None = None,
               doors: dict | None = None, card_programs: Callable | None = None,
               find_converter: Callable | None = None, embedder=None, secure_store=None, testers: dict | None = None,
-              claude_engine: Callable | None = None, upload_send: Callable | None = None, bank: Bank | None = None) -> FastAPI:
+              claude_engine: Callable | None = None, upload_send: Callable | None = None, bank: Bank | None = None,
+              voice=None) -> FastAPI:
     """engines, speech, doors, card_programs, find_converter, embedder and
     secure_store are passed in by tests, and testers, the tests of the
     two cloud connections, so the suite needs no vLLM, no Ollama, no
     speech worker, no card, no converter, no embedding worker, no secure
     store and no cloud service (spec 15.7, 15.8, 15.9, 15.11, 15.12, 15.13).
     bank is a made bank of teaching scenarios; with none the app reads
-    its own, once, here (15.14).
+    its own, once, here (15.14). voice is a made voice; with none, Alba's
+    worker is started when her voice is installed and switched on (15.15).
     Building a store asks nothing of the system. Building a
     door starts nothing and reads nothing but a path. The engine is chosen
     here, once, the room on the card is read once, the converter is found
@@ -216,6 +224,9 @@ def build_app(settings: Settings, machine: Machine | None = None, clock: Clock =
         store=secure_store,
         start_tests=StartTests(),
         teaching=Teaching(bank if bank is not None else read_bank(), Cases(db, clock), audit, door_of=lambda model: parts.door_of(model)),
+        voice=voice if voice is not None else make_voice(settings.data_folder, start=stored.alba_voice),
+        said=Said(db, clock),
+        alba_checks=Checks(db, clock),
         sizes=Sizes(),
         clock=clock,
         finaliser=_finalise,
@@ -261,3 +272,4 @@ async def _lifespan(app: FastAPI):
     for door in app.state.parts.doors.values():
         door.close()
     app.state.parts.embedder.close()
+    app.state.parts.voice.close()

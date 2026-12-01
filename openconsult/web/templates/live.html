@@ -5,6 +5,7 @@
 <div id="live" data-consultation="{{ consultation.id }}" data-piece-seconds="{{ piece_s }}" data-stopping="{{ words.STOPPING }}" data-worklet-mark="{{ static_mark('recorder-worklet.js') }}">
 <script id="state" type="application/json">{{ state_json|safe }}</script>
 <script id="words" type="application/json">{{ words_json|safe }}</script>
+<script id="alba-words" type="application/json">{{ alba_words_json|safe }}</script>
 
 <div class="fixed-zone">
   <div class="who"><b>{{ patient.name }}</b> <span class="clock" id="clock" data-started="{{ state.started_at }}" data-intended="{{ state.intended_minutes }}"></span></div>

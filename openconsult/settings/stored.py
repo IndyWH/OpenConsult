@@ -34,6 +34,7 @@ ON, OFF = "on", "off"
 # The section Teaching of Settings (7.3; 15.13, ruling 55; 15.14, rulings 5 and 6): the default level of a new case.
 # The three levels are the study's; the first is the default. The timer arrives with spoken teaching, at stage 14.
 TEACHING_LEVEL = "teaching_level"
+ALBA_VOICE = "alba_voice"
 TEACHING_LEVELS = ("straightforward", "hidden", "noisy")
 # v1's default (its retention module; V1_LESSONS 10.5).
 DEFAULT_RETENTION_DAYS = 90
@@ -142,6 +143,18 @@ class Stored:
             raise ValueError("not a level of teaching")
         if level != self.teaching_level:
             self._set(TEACHING_LEVEL, level, was=self.teaching_level)
+
+    # ---------------------------------------------- Alba's voice (run 11a)
+
+    @property
+    def alba_voice(self) -> bool:
+        """Off until the doctor switches it on (15.15, ruling 10)."""
+        return self._get(ALBA_VOICE) == "on"
+
+    def set_alba_voice(self, on: bool) -> None:
+        """Written and audited, from what to what (7.3, rule 4); one that stays is not written."""
+        if bool(on) != self.alba_voice:
+            self._set(ALBA_VOICE, "on" if on else "off", was="on" if self.alba_voice else "off")
 
     # ------------------------------- the speech model of this computer (9c)
 

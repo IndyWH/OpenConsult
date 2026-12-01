@@ -780,6 +780,11 @@ EVENTS = {
     "consultation.deleted": "Consultation deleted: the recording, the transcript and the note",
     "consultation.started": "Consultation started: the right patient and an acted consultation confirmed",
     "consultation.stopped": "Consultation stopped",
+    # Alba (run 11a): each line holds numbers and reasons, never a word she said. Her other sentences are in
+    # openconsult/alba/words.py. Drafts.
+    "alba.spoke": "Alba asked a tapped question",
+    "alba.ended": "Alba stopped speaking",
+    "alba.refused": "A press for Alba was refused",
     "speakers.answered": "Which speaker was you: answered",
     "consultation.final": "Consultation final",
     "alarm.acknowledged": "Alarm seen",
