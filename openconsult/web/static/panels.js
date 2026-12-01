@@ -56,6 +56,8 @@
                                     window.alba ? [window.alba.asking(), window.alba.refused()] : null]);
       if (node.dataset.shown === shown) return;
       node.dataset.shown = shown;
+      // The keyboard's place is kept: a button of hers that held the focus has it again when drawn afresh.
+      const held = node.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.key : null;
       clear(node);
       const panel = state.passes.assessment;
       if (state.background) node.appendChild(el('p', 'mark background', words.EARLIER_NOTES_IN_USE));   // 8.5
@@ -69,6 +71,10 @@
       node.appendChild(questions);
       albaMarks(questions, state);
       node.appendChild(list(words.SIGNS, panel.signs, words, function (s) { return s; }));
+      if (held) {
+        const again = Array.from(node.querySelectorAll('button[data-key]')).find(function (b) { return b.dataset.key === held; });
+        if (again) again.focus();
+      }
     },
     alarm: function (state, words) {
       const node = document.getElementById('alarm');
@@ -111,10 +117,31 @@
   // Alba's press on each question the app found fit to speak, Asked, or Stop Alba where she speaks (15.15, rulings
   // 5 and 9; R14, R15): drawn from the app's state; the sound and what a press sends are live.js's.
   let albaWords = null;
+  // A press of her buttons is heard on the panel, which is never drawn again, and paired from press to release by the
+  // question's words: the browser fires no click when the element pressed is drawn afresh before the release, and a
+  // pass can land in between (found in the walk of run 11a). The keyboard's press comes as a click with no count.
+  let pressedKey = null;
+  function albaPress(button) {
+    if (button.classList.contains('stop-alba')) window.alba.stopPressed();
+    else window.alba.press(Number(button.dataset.pass), Number(button.dataset.place));
+  }
+  function albaListen(panel) {
+    if (panel.dataset.albaListens) return;
+    panel.dataset.albaListens = '1';
+    const target = function (event) { const b = event.target.closest && event.target.closest('button.ask-alba, button.stop-alba'); return b && !b.disabled ? b : null; };
+    panel.addEventListener('pointerdown', function (event) { const b = target(event); pressedKey = b ? b.dataset.key : null; });
+    panel.addEventListener('pointerup', function (event) {
+      const b = target(event);
+      if (b && pressedKey !== null && b.dataset.key === pressedKey) albaPress(b);
+      pressedKey = null;
+    });
+    panel.addEventListener('click', function (event) { const b = target(event); if (b && event.detail === 0) albaPress(b); });
+  }
   function albaMarks(wrap, state) {
     const alba = state.alba;
     if (!alba || !window.alba || alba.pass !== state.passes.assessment.n) return;
     if (!albaWords) albaWords = JSON.parse(document.getElementById('alba-words').textContent);
+    albaListen(document.getElementById('assessment'));
     const speaking = alba.speaking;
     if (speaking && speaking.stop_asked) window.alba.stopAsked(speaking.span);
     const items = wrap.querySelectorAll('li');
@@ -126,7 +153,7 @@
         const stop = el('button', 'stop-alba', albaWords.STOP_ALBA);
         stop.type = 'button';
         stop.id = 'stop-alba';
-        stop.addEventListener('click', window.alba.stopPressed);
+        stop.dataset.key = 'stop';
         li.appendChild(stop);
         return;
       }
@@ -135,9 +162,11 @@
       offered = true;
       const button = el('button', 'ask-alba', albaWords.ASK_WITH_ALBA);
       button.type = 'button';
+      button.dataset.key = 'ask ' + li.textContent;
+      button.dataset.pass = String(alba.pass);
+      button.dataset.place = String(place);
       button.disabled = Boolean(alba.off) || window.alba.asking();
       if (alba.off) button.title = alba.off;
-      button.addEventListener('click', function () { window.alba.press(alba.pass, place); });
       li.appendChild(button);
     });
     if (offered && alba.off) wrap.appendChild(el('p', 'mark alba-off', alba.off));
