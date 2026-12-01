@@ -30,13 +30,21 @@
       clear(node);
       const lines = state.transcript.lines;
       if (!lines.length && !state.transcript.partial) node.appendChild(el('p', 'mark', words.WAITING_FOR_WORDS));
+      // Alba's words at their place by time, in a look of their own and with no number: never a line (15.15, ruling 4).
+      const said = (state.alba && state.alba.said) || [];
+      let k = 0;
+      function albaUntil(start) {
+        while (k < said.length && (start === null || said[k].began_s < start)) node.appendChild(albaLine(said[k++]));
+      }
       lines.forEach(function (line) {
+        albaUntil(line.start === null || line.start === undefined ? 0 : line.start);
         const p = el('p', 'line');
         const speaker = line.speaker ? fill(words.SPEAKER_WORD, {n: String(line.speaker).replace(/^S/, '')}) : '';
         p.appendChild(el('span', 'speaker', speaker));
         p.appendChild(document.createTextNode(line.text));
         node.appendChild(p);
       });
+      albaUntil(null);
       if (state.transcript.partial) node.appendChild(el('p', 'partial', state.transcript.partial));
       node.scrollTop = node.scrollHeight;
     },
@@ -128,6 +136,15 @@
     });
     if (offered && alba.off) wrap.appendChild(el('p', 'mark alba-off', alba.off));
     if (window.alba.refused()) wrap.appendChild(el('p', 'failed alba-refused', window.alba.refused()));
+  }
+
+  function albaLine(entry) {
+    if (!albaWords) albaWords = JSON.parse(document.getElementById('alba-words').textContent);
+    const p = el('p', 'alba-said');
+    p.appendChild(el('span', 'alba-name', entry.label));
+    p.appendChild(document.createTextNode(' ' + entry.words));
+    if (entry.stopped) p.appendChild(el('span', 'mark', ' ' + albaWords.STOPPED_BY_YOU));
+    return p;
   }
 
   // The red mark (15.11 ruling 9): the names the app matched are marked and

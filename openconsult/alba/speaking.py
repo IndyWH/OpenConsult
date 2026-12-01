@@ -16,7 +16,7 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass
 
-from openconsult.alba import words
+from openconsult.alba import pages, words
 from openconsult.alba.fit import fit_to_speak
 from openconsult.alba.said import (CONSULTATION_STOPPED, ENDED, FAILED, PAGE_GONE, QUESTION, STOPPED, TELLING, BY_ITSELF,
                                    Part, Said)
@@ -69,6 +69,7 @@ class Speaking:
         self.open: Open | None = None
         self.making = False
         rows = said.of(consultation.id)
+        self.rows = rows                       # her rows as they stand, for the transcript panel
         self.span_n = max((r["span"] for r in rows), default=0)
         self.told = any(r["told"] == 1 for r in rows)
         self.asked = {key_of(r["words"]) for r in rows if r["kind"] == QUESTION and r["how"] == ENDED}
@@ -103,7 +104,8 @@ class Speaking:
         if self.open is not None:
             speaking = {"span": self.open.n, "pass": self.open.pass_n, "place": self.open.place,
                         "speaking": self.open.speaking, "stop_asked": self.open.stop_asked}
-        return {"off": self.off_reason(), "speaking": speaking, "pass": panel.n, "questions": questions, "told": self.told}
+        return {"off": self.off_reason(), "speaking": speaking, "pass": panel.n, "questions": questions, "told": self.told,
+                "said": pages.entries_of(self.rows)}
 
     def devices_from(self, speaker, microphone) -> None:
         with self.c.lock:
@@ -149,6 +151,7 @@ class Speaking:
             tail_s = tail_of(self.check.get("tail_s"))
             began = self.c.begin_span(self.span_n, sound_s, tail_s)
             self.said.add_span(self.c.id, self.span_n, parts, began, tail_s, self.voice.stamp)
+            self.rows = self.said.of(self.c.id)
             self.open = Open(self.span_n, owner, pass_n, place, sound_s, telling_s)
             self.c.audit.record("alba.spoke", f"consultation {self.c.id}: span {self.span_n}, "
                                               f"{'the telling and ' if tell else ''}pass {pass_n} place {place}")
@@ -234,7 +237,8 @@ class Speaking:
         self.said.end_span(self.c.id, span.n, how, now, at_s, failure)
         if span.telling_s is not None and (how == ENDED or (at_s is not None and at_s >= span.telling_s)):
             self.told = True
-        for row in self.said.of(self.c.id):
+        self.rows = self.said.of(self.c.id)
+        for row in self.rows:
             if row["span"] == span.n and row["kind"] == QUESTION and row["how"] == ENDED:
                 self.asked.add(key_of(row["words"]))
         self.c.audit.record("alba.ended", f"consultation {self.c.id}: span {span.n}, {how}")
@@ -268,6 +272,7 @@ class Speaking:
             self.said.end_span(self.c.id, closed.n, BY_ITSELF, self.c.silence.seconds(closed.silence_to), None)
             self.c.audit.record("alba.ended", f"consultation {self.c.id}: span {closed.n}, {BY_ITSELF}")
         self.said.silence_ended(self.c.id, closed.n, self.c.silence.seconds(closed.silence_to))
+        self.rows = self.said.of(self.c.id)
         self.open = None
         self.c._changed()
 

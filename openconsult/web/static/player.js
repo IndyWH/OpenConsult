@@ -125,6 +125,12 @@
     ctx.clearRect(0, 0, w, h);
     if (!columns) return;
     const colWidth = w / columns;
+    // Where Alba spoke the recording holds silence: that stretch is marked as hers, under the bars (15.15, ruling 4).
+    if (player.length_s > 0) (player.alba || []).forEach(function (span) {
+      const x0 = span.start_s / player.length_s * w, x1 = span.end_s / player.length_s * w;
+      ctx.fillStyle = '#C9D6E8';
+      ctx.fillRect(x0, 0, Math.max(2, x1 - x0), h);
+    });
     player.strip.forEach(function (level, k) {
       if (level === null) return;
       const height = Math.max(1, Math.min(1, (level + 60) / 60)) * h;    // -60 dBFS at the floor, 0 at the top
@@ -136,6 +142,14 @@
       ctx.fillRect(Math.min(w - 1, at / player.length_s * w), 0, 2, h);
     }
   }
+  // Over her mark the strip's title is her words; elsewhere it is the strip's own.
+  const stripTitle = strip ? strip.title : '';
+  if (strip) strip.addEventListener('mousemove', function (event) {
+    const rect = strip.getBoundingClientRect();
+    const at = (event.clientX - rect.left) / rect.width * player.length_s;
+    const span = (player.alba || []).find(function (s) { return at >= s.start_s && at <= s.end_s; });
+    strip.title = span ? span.title : stripTitle;
+  });
   if (strip) strip.addEventListener('click', function (event) {
     const rect = strip.getBoundingClientRect();
     if (player.length_s > 0) playFrom((event.clientX - rect.left) / rect.width * player.length_s);

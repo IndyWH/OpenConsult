@@ -17,6 +17,11 @@
 {% macro view_presses(area, held=None) -%}
 <span class="views no-print" id="{{ area }}-views" role="group" aria-label="{{ words.VIEW_GROUP[area] }}">{% for view in ("simple", "advanced") %}{% if held and view == "simple" %}<span class="view" id="{{ area }}-{{ view }}" aria-disabled="true" aria-describedby="{{ held }}">{{ words.VIEW_WORDS[view] }}</span>{% else %}<a class="view" id="{{ area }}-{{ view }}" data-area="{{ area }}" data-view="{{ view }}" href="{{ view_addresses[(area, view)] }}"{% if views[area] == view %} aria-current="true"{% endif %}>{{ words.VIEW_WORDS[view] }}</a>{% endif %}{% endfor %}</span>
 {%- endmacro %}
+{# Alba's words at their place (15.15, ruling 4): hers, in a look of their own, with no line number, no line id, no
+   marked part and no control, so nothing that chooses, corrects, cites, collates or plays a line can take them. #}
+{% macro alba_said(said) -%}
+<p class="alba-said" data-alba="{{ said.n }}"><span class="alba-name">{{ said.label }}</span> {{ said.words }}{% if said.stopped %} <span class="mark">{{ alba_words.STOPPED_BY_YOU }}</span>{% endif %}</p>
+{%- endmacro %}
 {% macro view_says(area) -%}
 <p class="refusal view-says no-print" id="{{ area }}-view-says" role="alert"></p>
 {%- endmacro %}
@@ -214,11 +219,13 @@
      opens nothing, and a drag over its words selects them. #}
   <div class="pane-body passages" id="passages">
     {% for turn in turns %}
+    {% for said in alba_before.get(turn.number, []) %}{{ alba_said(said) }}{% endfor %}
     <p class="passage" id="passage-{{ turn.number }}" data-first="{{ turn.first }}"><span class="passage-head"><span class="passage-number">{{ turn.number }}</span> {{ words.LABEL_WORDS[turn.speaker] }}</span>
       {% if player.available and turn.play_s is not none and turn.end_s is not none %}<button type="button" class="play-stretch passage-play" data-start="{{ turn.play_s }}" data-end="{{ turn.end_s }}" aria-label="{{ words.PLAY_TURN }}" title="{{ words.PLAY_TURN }}">&#9654;</button>{% endif %}
       <span class="passage-text">{% for line in turn.lines %}<span class="passage-line" id="passage-line-{{ line.n }}" data-part>{% for piece, mark in line.reading %}{% if mark %}<a class="passage-doubt" href="#drug-mark-{{ mark }}" title="{{ words.CHECK_THIS_NAME }}"><mark class="doubted">{{ piece }}</mark></a>{% else %}{{ piece }}{% endif %}{% endfor %}</span> {% endfor %}</span>
     </p>
     {% endfor %}
+    {% for said in alba_after %}{{ alba_said(said) }}{% endfor %}
   </div>
   <div class="pane-body" id="final-transcript">
     {# The reading view (15.10 rulings 35 and 42 to 44): one entry for each turn of speech, the browser's own disclosure
@@ -230,6 +237,7 @@
        that line's Undo: told by the words, the button and the box, never by colour alone (ruling 44; R15). #}
     {% if turns %}<p id="turn-says" hidden>{{ words.TURN_PRESS }}</p>{% endif %}
     {% for turn in turns %}
+    {% for said in alba_before.get(turn.number, []) %}{{ alba_said(said) }}{% endfor %}
     <details class="turn" id="turn-{{ turn.first }}"{% if turn.open %} open{% endif %}>
       {# The turn's number (step 9f), the one its passage shows: here for a screen reader and for a chip's press, not for the eye. #}
       <summary aria-describedby="turn-says"><span class="turn-number" id="turn-number-{{ turn.number }}">{{ words.TURN_NUMBER.format(n=turn.number) }}</span><span class="speaker">[{{ turn.first }}{% if turn.last != turn.first %}–{{ turn.last }}{% endif %}] {{ words.LABEL_WORDS[turn.speaker] }}</span>
@@ -269,6 +277,7 @@
     {% endfor %}
     </details>
     {% endfor %}
+    {% for said in alba_after %}{{ alba_said(said) }}{% endfor %}
   </div>
 </section>
 
