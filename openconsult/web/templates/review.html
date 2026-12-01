@@ -20,7 +20,7 @@
 {# Alba's words at their place (15.15, ruling 4): hers, in a look of their own, with no line number, no line id, no
    marked part and no control, so nothing that chooses, corrects, cites, collates or plays a line can take them. #}
 {% macro alba_said(said) -%}
-<p class="alba-said" data-alba="{{ said.n }}"><span class="alba-name">{{ said.label }}</span> {{ said.words }}{% if said.stopped %} <span class="mark">{{ alba_words.STOPPED_BY_YOU }}</span>{% endif %}</p>
+<p class="alba-said" data-alba="{{ said.n }}"><span class="alba-name">{{ said.label }}</span> {{ said.words }}{% if said.mark %} <span class="mark">{{ said.mark }}</span>{% endif %}</p>
 {%- endmacro %}
 {% macro view_says(area) -%}
 <p class="refusal view-says no-print" id="{{ area }}-view-says" role="alert"></p>

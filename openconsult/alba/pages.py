@@ -9,14 +9,26 @@ take."""
 from __future__ import annotations
 
 from openconsult.alba import words
-from openconsult.alba.said import STOPPED, TELLING
+from openconsult.alba.said import ENDED, FAILED, STOPPED, TELLING
+
+
+def mark_of(row: dict) -> str | None:
+    """What the pages say beside a part that did not play to its end: so a
+    question she never finished, or never began, is not read as asked."""
+    how = row["how"]
+    if how is None or how == ENDED or (row["kind"] == TELLING and row["told"] == 1):
+        return None                                   # speaking still, or played to its end
+    if how == STOPPED:
+        return words.STOPPED_BY_YOU if row["cut_s"] is not None else words.NOT_REACHED
+    if how == FAILED:
+        return words.NOT_PLAYED.format(reason=row["failure"] or "")
+    return words.CUT_SHORT                            # the page went, never said, or the consultation stopped
 
 
 def entries_of(rows: list[dict]) -> list[dict]:
     """Her rows as the pages show them, in order."""
     return [{"n": row["n"], "span": row["span"], "label": words.ALBA_SAID if row["kind"] == TELLING else words.ALBA_ASKED,
-             "words": row["words"], "began_s": row["began_s"] + (row["offset_s"] or 0.0),
-             "stopped": row["how"] == STOPPED and row["cut_s"] is not None} for row in rows]
+             "words": row["words"], "began_s": row["began_s"] + (row["offset_s"] or 0.0), "mark": mark_of(row)} for row in rows]
 
 
 def placed(entries: list[dict], turns: list[dict]) -> tuple[dict, list]:

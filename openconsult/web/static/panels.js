@@ -149,7 +149,7 @@
     const p = el('p', 'alba-said');
     p.appendChild(el('span', 'alba-name', entry.label));
     p.appendChild(document.createTextNode(' ' + entry.words));
-    if (entry.stopped) p.appendChild(el('span', 'mark', ' ' + albaWords.STOPPED_BY_YOU));
+    if (entry.mark) p.appendChild(el('span', 'mark', ' ' + entry.mark));      // a part that did not play to its end
     return p;
   }
 

@@ -11,8 +11,10 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
+
 from openconsult.alba import pages, words as alba_words
-from openconsult.alba.said import QUESTION, STOPPED, TELLING
+from openconsult.alba.said import BY_ITSELF, CONSULTATION_STOPPED, FAILED, PAGE_GONE, QUESTION, STOPPED, TELLING
 from openconsult.consult.live import FINAL
 from tests.alba_made import CHECK, QUESTIONS, MadeVoice, show
 from tests.conftest import log_in, set_up
@@ -26,23 +28,41 @@ PIECE = square(0.25, rate=RATE)
 PAGE = object()
 
 
-def row(n, span, kind, words, began, offset=0.0, how="ended", cut=None, silence_to=None):
+def row(n, span, kind, words, began, offset=0.0, how="ended", cut=None, silence_to=None, told=None, failure=None):
     return {"n": n, "span": span, "kind": kind, "words": words, "began_s": began, "offset_s": offset, "how": how, "cut_s": cut,
-            "silence_to_s": silence_to, "ended_s": began + 1.0}
+            "silence_to_s": silence_to, "ended_s": began + 1.0, "told": told, "failure": failure}
 
 
 def test_ruling_4_her_rows_as_the_pages_show_them_placed_by_time_and_marked_on_the_player():
     rows = [row(1, 1, TELLING, "Hello.", 0.55, silence_to=3.0), row(2, 1, QUESTION, "Where?", 0.55, offset=1.2, silence_to=3.0),
             row(3, 2, QUESTION, "When?", 9.0, how=STOPPED, cut=0.4, silence_to=10.0)]
     entries = pages.entries_of(rows)
-    assert [(e["label"], e["words"], e["began_s"], e["stopped"]) for e in entries] == [
-        (alba_words.ALBA_SAID, "Hello.", 0.55, False), (alba_words.ALBA_ASKED, "Where?", 1.75, False), (alba_words.ALBA_ASKED, "When?", 9.0, True)]
+    assert [(e["label"], e["words"], e["began_s"], e["mark"]) for e in entries] == [
+        (alba_words.ALBA_SAID, "Hello.", 0.55, None), (alba_words.ALBA_ASKED, "Where?", 1.75, None),
+        (alba_words.ALBA_ASKED, "When?", 9.0, alba_words.STOPPED_BY_YOU)]
     turns = [{"number": 1, "lines": [{"start_s": 0.0}]}, {"number": 2, "lines": [{"start_s": 0.6}]}, {"number": 3, "lines": [{"start_s": 5.0}]}]
     before, after = pages.placed(entries, turns)
     assert {k: [e["words"] for e in v] for k, v in before.items()} == {2: ["Hello."], 3: ["Where?"]} and [e["words"] for e in after] == ["When?"]
     assert pages.player_spans(rows) == [
         {"start_s": 0.55, "end_s": 3.0, "title": f"{alba_words.ALBA_SAID}: Hello. {alba_words.ALBA_ASKED}: Where?"},
         {"start_s": 9.0, "end_s": 10.0, "title": f"{alba_words.ALBA_ASKED}: When?"}]
+
+
+@pytest.mark.parametrize("how, kind, cut, told, failure, mark", [
+    ("ended", QUESTION, None, None, None, None),
+    (None, QUESTION, None, None, None, None),                                          # speaking still
+    (STOPPED, QUESTION, 0.4, None, None, alba_words.STOPPED_BY_YOU),
+    (STOPPED, QUESTION, None, None, None, alba_words.NOT_REACHED),                     # stopped in the telling: never said
+    (STOPPED, TELLING, None, 1, None, None),                                           # the telling played whole, then stopped
+    (FAILED, QUESTION, None, None, "it could not begin within 1.5 s",
+     alba_words.NOT_PLAYED.format(reason="it could not begin within 1.5 s")),
+    (PAGE_GONE, QUESTION, None, None, None, alba_words.CUT_SHORT),
+    (BY_ITSELF, TELLING, None, 0, None, alba_words.CUT_SHORT),
+    (CONSULTATION_STOPPED, QUESTION, 0.2, None, None, alba_words.CUT_SHORT),
+])
+def test_R16_a_part_that_did_not_play_to_its_end_is_never_shown_as_plainly_said(how, kind, cut, told, failure, mark):
+    # Found in the walk of run 11a: a question whose playing failed before it began stood on the review page as asked.
+    assert pages.mark_of(row(1, 1, kind, "Where?", 1.0, how=how, cut=cut, told=told, failure=failure)) == mark
 
 
 def with_alba(tmp_path, clock, machine):

@@ -32,6 +32,10 @@ ASKED = "Asked"
 # Where the browser gives no name for the speaker or the microphone (a draft; the owner's word).
 NOT_TOLD = "Not told by this browser"
 STOPPED_BY_YOU = "(stopped by you)"
+# How a part of her words that did not play to its end is marked wherever her words stand (drafts of run 11a).
+NOT_REACHED = "(not said: stopped before it)"
+NOT_PLAYED = "(not played in full: {reason})"
+CUT_SHORT = "(may not have been heard in full)"
 PLAY_FAILED = "Alba's voice could not be played: {reason}"
 # Why a tap is switched off (R15), each a draft of run 11a.
 TAP_NOT_INSTALLED = "Alba's voice is not installed on this computer."
