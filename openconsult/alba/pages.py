@@ -45,6 +45,15 @@ def placed(entries: list[dict], turns: list[dict]) -> tuple[dict, list]:
     return before, after
 
 
+def for_review(said, consultation_id: int, turns: list[dict], player: dict) -> dict:
+    """Her words at their place by time, never a line, and her silences
+    marked on the player's strip (15.15, ruling 4): what the review page adds."""
+    rows = said.of(consultation_id) if said is not None else []
+    before, after = placed(entries_of(rows), turns)
+    player["alba"] = player_spans(rows)
+    return {"alba_before": before, "alba_after": after, "alba_words": words}
+
+
 def player_spans(rows: list[dict]) -> list[dict]:
     """One mark on the player for each span: from the hand-over to the end
     of its silence, with her words as its title."""

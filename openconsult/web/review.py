@@ -25,7 +25,7 @@ from openconsult.settings import thresholds
 from openconsult.settings.path import path_of
 from openconsult.settings.statement import review_mark_lines
 from openconsult.speech.choices import CHOICES
-from openconsult.alba import pages as alba_pages, words as alba_words
+from openconsult.alba import pages as alba_pages
 from openconsult.speech.loudness import WINDOW_S
 from openconsult.web import guards
 from openconsult.web import letters as letters_web
@@ -334,10 +334,7 @@ def page_data(p, row: dict) -> dict:
                      transcript_reason=words.CHECK_RUNNING, draft_reason=words.CHECK_RUNNING,
                      approve_reason=words.CHECK_RUNNING, refuse_reason=words.CHECK_RUNNING)
     player = player_data(row, lines, warnings + [{"kind": "drug_mark", **m} for m in drug["marks"]], p.settings.data_folder)
-    # Alba's words at their place by time, never a line; her silences marked on the strip (15.15, ruling 4).
-    said = p.said.of(cid) if p.said is not None else []
-    alba_before, alba_after = alba_pages.placed(alba_pages.entries_of(said), turns)
-    player["alba"] = alba_pages.player_spans(said)
+    alba = alba_pages.for_review(p.said, cid, turns, player)
     # On Approve: each warning, each doubted name that is not settled (ruling 28), and the line of ruling 18 as one.
     counted = len(warnings) + drug["open"] + (1 if state["speakers_changed"] else 0)
     pass_rows = p.consultations.passes(cid)
@@ -355,9 +352,7 @@ def page_data(p, row: dict) -> dict:
             "marks": marks, "marks_json": json.dumps(marks), "alarms": alarm_rows,
             "alarm_count": words.ALARM_ONE if len(alarm_rows) == 1 else words.ALARMS_COUNT.format(count=len(alarm_rows)),
             "lines": lines, "turns": turns, "warnings": warnings, "who_check": who, "drug_head": drug["head"],
-            "drug_marks": drug["marks"],
-            "player": player, "player_json": json.dumps(player),
-            "alba_before": alba_before, "alba_after": alba_after, "alba_words": alba_words,
+            "drug_marks": drug["marks"], "player": player, "player_json": json.dumps(player), **alba,
             "audio_gone": None if player["available"] else words.AUDIO_GONE.format(
                 date=words.plain_date(datetime.fromisoformat(row["started_at"]))),
             "conversion_failed": words.CONVERSION_FAILED.format(reason=row["conversion_failure"]) if row.get("conversion_failure") else None,
