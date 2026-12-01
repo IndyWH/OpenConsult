@@ -204,6 +204,41 @@
   </div>
 </section>
 
+{# Alba (15.15, rulings 6, 10 and 13; 7.3; R15, R31): her voice, on or off, a tick that saves by itself (ruling 47) and
+   holds from the next consultation; whether the voice is installed, and the command when it is not; the sound check,
+   with the speaker and microphone of the last check that passed and its date. The check runs only with the page's
+   script, on a socket of its own, and never while a consultation runs. No control for the face, none for auto mode. #}
+<section class="pane" id="alba">
+  <div class="pane-head"><h2>{{ a.SECTION }}</h2></div>
+  <div class="pane-body">
+    <p class="mark" id="alba-line">{{ a.SECTION_LINE }}</p>
+    {% if alba.installed %}<p class="mark" id="alba-installed">{{ alba.installed_line }}</p>
+    {% else %}<p class="statement" id="alba-not-installed">{{ a.VOICE_NOT_INSTALLED }} {{ a.INSTALL_WITH }}</p>{% endif %}
+    {% if alba.failed %}<p class="failed" id="alba-failed">{{ alba.failed }}</p>{% endif %}
+    <form method="post" action="/settings/alba-voice" id="alba-voice" data-saves data-stay>
+      <label class="tick"><input type="checkbox" name="voice" value="on"{% if alba.on %} checked{% endif %}{% if not alba.installed %} aria-describedby="alba-not-installed" disabled{% endif %}> {{ a.USE_VOICE }}</label>
+      <p class="mark" id="alba-holds">{{ a.HOLDS_FROM_NEXT }}</p>
+      <button class="primary" id="save-alba-voice" aria-describedby="save-alba-voice-refusal" data-save{% if not alba.installed %} disabled{% endif %}>{{ words.SAVE }}</button>
+      {{ refusal("save-alba-voice") }}
+      {% if done == "alba-voice" %}<p class="notice" id="saved-alba-voice" role="status">{{ words.SAVED }}</p>{% endif %}
+    </form>
+    <h3 id="alba-check">{{ a.CHECK_TITLE }}</h3>
+    {% if done == "alba-check" %}<p class="notice" id="alba-check-passed" role="status">{{ a.CHECK_PASSED }}</p>{% endif %}
+    {% if done == "alba-check-next" %}<p class="notice" id="saved-alba-check-next" role="status">{{ a.SAVED_NOW_CHECK }}</p>{% endif %}
+    {% if alba.passed %}<p id="alba-passed">{{ alba.passed.line }}</p>{% if alba.passed.not_told %}<p class="mark" id="alba-not-told">{{ a.SPEAKER_NOT_TOLD }}</p>{% endif %}
+    {% else %}<p class="mark" id="alba-no-check">{{ a.NO_CHECK_YET }}</p>{% endif %}
+    <div id="alba-check-run" data-worklet-mark="{{ static_mark('recorder-worklet.js') }}">
+      <button type="button" id="run-alba-check"{% if alba.press_reason %} aria-describedby="alba-check-reason"{% endif %} disabled data-reason="{{ alba.press_reason or '' }}">{{ a.RUN_CHECK }}</button>
+      {% if alba.press_reason %}<p class="mark reason" id="alba-check-reason">{{ alba.press_reason }}</p>{% endif %}
+      <p class="mark" id="alba-check-script" data-no-script>{{ a.CHECK_NEEDS_SCRIPT }}</p>
+      <p id="alba-check-says" role="status"></p>
+      <div id="alba-check-ask" hidden><p>{{ a.HEARD_CLEARLY }}</p>
+        <button type="button" id="alba-heard-yes" data-answer="yes">{{ a.YES }}</button> <button type="button" id="alba-heard-no" data-answer="no">{{ a.NO }}</button></div>
+    </div>
+    <script id="alba-check-words" type="application/json">{{ alba_check_words|safe }}</script>
+  </div>
+</section>
+
 <section class="pane" id="thresholds">
   <div class="pane-head"><h2>{{ words.SECTION_THRESHOLDS }}</h2></div>
   <div class="pane-body">
@@ -259,4 +294,5 @@
 </div>
 <script src="{{ static('settings.js') }}"></script>
 <script src="{{ static('place.js') }}"></script>
+<script src="{{ static('alba-check.js') }}"></script>
 {% endblock %}

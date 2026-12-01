@@ -785,6 +785,8 @@ EVENTS = {
     "alba.spoke": "Alba asked a tapped question",
     "alba.ended": "Alba stopped speaking",
     "alba.refused": "A press for Alba was refused",
+    "alba.voice": "Alba's voice switched on or off",
+    "alba.check": "A sound check of Alba's voice",
     "speakers.answered": "Which speaker was you: answered",
     "consultation.final": "Consultation final",
     "alarm.acknowledged": "Alarm seen",

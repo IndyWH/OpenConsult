@@ -152,8 +152,10 @@ def test_15_13_ruling_47_a_typed_field_keeps_its_save_and_is_not_saved_by_the_ch
     # for better accuracy, and the default level of teaching.
     # Restated in run 10b, which adds the section Teaching: its default level is a choice, and a choice saves by itself
     # (ruling 47; the owner's okay of 25 Nov 2026). OLD: the first four. NEW: the four and /settings/teaching-level.
+    # Restated in run 11a, which adds the section Alba (15.15, ruling 10): her voice is a tick, and a tick saves by
+    # itself (ruling 47; rule 5 of the run). OLD: the five above. NEW: the five and /settings/alba-voice.
     assert forms_that_save(page) == ["/settings/path/language-model", "/settings/path/transcription", "/settings/speech-model",
-                                     "/settings/better-accuracy", "/settings/teaching-level"]
+                                     "/settings/better-accuracy", "/settings/teaching-level", "/settings/alba-voice"]
     for action, save in (("/settings/retention", "save-retention"), ("/settings/you", "save-you"), ("/settings/password", "change-password"),
                          ("/settings/guidelines/add", "add-guideline")):
         form = page.split(f'action="{action}"', 1)[1].split("</form>", 1)[0]

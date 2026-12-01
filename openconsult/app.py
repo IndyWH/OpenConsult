@@ -53,7 +53,7 @@ from openconsult.speech.selftest import SelfTests
 from openconsult.teaching.bank import Bank, read_bank
 from openconsult.teaching.cases import Cases
 from openconsult.teaching.play import Teaching
-from openconsult.web import teaching as teaching_web
+from openconsult.web import alba_settings, teaching as teaching_web
 from openconsult.web import panel as panel_web, review_edits, settings_local, steps as steps_web
 from openconsult.web import calls as calls_web, cloud as cloud_web, consult, guards, guidelines as guidelines_web, letters as letters_web, live, pages, patients as patients_web, review, routes, who_check as who_check_web
 from openconsult.web.first_run import FirstRun
@@ -250,7 +250,7 @@ def build_app(settings: Settings, machine: Machine | None = None, clock: Clock =
     guards.install(app, settings.port, settings.address)
     app.mount("/static", pages.AskedEachTime(directory=pages.STATIC), name="static")
     for module in (routes, consult, live, review, review_edits, who_check_web, patients_web, letters_web, guidelines_web, calls_web, cloud_web, steps_web,
-                   settings_local, teaching_web):
+                   settings_local, teaching_web, alba_settings):
         app.include_router(module.router)
     return app
 
