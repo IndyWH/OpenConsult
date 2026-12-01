@@ -10,12 +10,13 @@ Run on 1 Dec 2026 by the mailbox, the first run on Opus 5.5. Mail 1
 (the owner's okay at 10:28 UTC): Approved. Go., with the review of the
 plan, which won over the plan. Mail 2 (13:00 UTC): the proof through
 the air, and four points more. Mails 3 and 4 (13:24 and 14:44 UTC): a
-trial of a softer edge, and its change if the trial earned it. The
+trial of a softer edge, and its change if the trial earned it. Mail 6
+(17:29 UTC): the owner's choice, take that change out again. The
 spec is 0fdc460 (sha256
 b908480e...), the stage prompt a16085e (stage-prompts/STAGE_11A.md).
-The private report is STAGE11A_REPORT.md in the log folder. Eighteen
-commits: the build, mail 3's change (56f0429) and this entry's, none
-pushed. The suite: 1706
+The private report is STAGE11A_REPORT.md in the log folder. Twenty
+commits: the build, mail 3's change (56f0429), its revert (dcaae28)
+and the entries', none pushed. The suite: 1701
 passed, none skipped (1589 at the start); each commit's suite ran on
 exactly its own tree. OpenConsult is a research and education
 prototype, not a medical device; every consultation is acted or
@@ -30,10 +31,7 @@ speaks and for her tail after, the microphone's sound is silence at the
 one place it enters (Consultation.sound), before the recording, the
 loudness and the transcriber; so none of her words is ever a line, and
 the note cites only lines. What a patient says over her is lost, by
-design; the review page shows where. Since 56f0429 the transcriber
-alone hears a faint steady hush over her span instead of silence, and
-the room fades back in over 0.1 s after the tail; under that hush, one
-transcriber wrote short lines no one said on the live page (below).
+design; the review page shows where.
 
 What was built:
 - Piper 1.8.0 as a program of its own, in its own environment from its
@@ -49,10 +47,6 @@ What was built:
   from the hand-over to the page's word (ended, stopped, failed) or the
   page going or Stop, then the tail; by itself after the sound, an
   allowance of 2.0 s and the tail. Tail floor 0.3 s, ceiling 1.5 s.
-  Since 56f0429: after the tail the room fades in over FADE_S (0.1 s),
-  and the speech door alone is given a steady hush over the span and
-  its tail (HUSH_DB -43 dBFS, from a fixed seed, never the microphone);
-  the recording and the loudness keep the zeros.
 - The tap: the page names a pass and a place, never words; the server
   speaks only what passes v1's check carried as rules (a) to (d) with 13
   phrases (alba/fit.py); every refusal audited with no word of the
@@ -72,9 +66,7 @@ What was built:
   bench-commands skill).
 
 Measured:
-- Proof one, in the suite: every sample over a span and its tail zero;
-  since 56f0429, the door's samples there are the hush made again from
-  its seed alone, and over the fade only the room comes back.
+- Proof one, in the suite: every sample over a span and its tail zero.
 - Proof two, s14 through Nemotron and WhisperX, 11 fixed spans, tails
   0.3 s and 1.5 s: every sample over a span zero, no more number words
   than without her, and no number word in a span, in all four arms (at
@@ -85,30 +77,35 @@ Measured:
   Nemotron, 2.2 % and 4.2 % on WhisperX, at tails of 0.3 s and 1.5 s;
   20 of the 25 within 2 s after a silence ends. The first word or two
   after a silence can be lost when a person is already talking as it
-  ends.
-- The trial of mail 3, on that bench at tail 0.3 s, words lost outside
-  summed over both choices: as built 10, 10, 10; fade 30 ms 15; fade
-  100 ms 10; hush 13; hush and fade 100 ms 9, kept by the rule set
-  before it (56f0429). Found after: her counting voice is made afresh
-  each run and its length varies, so the silence ended 0.25 s later in
-  some runs; matched on that, each change alone lost more, and both
-  together one word fewer on one choice against a single run. Proof
-  two again on 56f0429 lost more than as built: 13 against 10 at
-  0.3 s, 18 against 15 at 1.5 s, every mark of R6 passing. Under the
-  hush WhisperX wrote three lines "Thank you." no one said on the live
-  page at the start of her spans (one with zeros); none at Stop.
-  AWAITING THE OWNER: keep 56f0429 or revert it; the report advises
-  revert.
+  ends. A softer edge is for stage 12.
+- A softer edge, tried and taken out. Mail 3's trial on that bench at
+  tail 0.3 s, words lost outside summed over both choices: as built
+  10, 10, 10; a fade-in after the tail of 30 ms 15, of 100 ms 10; a
+  steady hush (-43 dBFS) to the transcriber alone over her span 13;
+  hush and fade 100 ms 9, kept by the rule set before it (56f0429).
+  Found after: her counting voice is made afresh each run and its
+  length varies, so the silence ended 0.25 s later in some runs;
+  matched on that, no gain. Proof two again on 56f0429 lost more than
+  as built: 13 against 10 at 0.3 s, 18 against 15 at 1.5 s, every
+  mark of R6 passing. Under the hush WhisperX wrote three lines "Thank
+  you." no one said on the live page at the start of her spans (one
+  with zeros); none at Stop. The owner chose to take it out; dcaae28
+  reverts it, and nothing of it stays in the app or the bench.
+  For a later trial on this bench: make her voice once and keep it for
+  every run, or match runs by where the silence ends; and add a mark
+  that counts made lines, those holding no word of the script, not
+  only words against the replay without her.
 - Proof three, through the air, on the machine's speaker and
-  microphone, at bfef11a (before 56f0429), 30 taps on Nemotron, no one
-  speaking: the check passed
+  microphone, at bfef11a (the code as it stands again), 30 taps on
+  Nemotron, no one speaking: the check passed
   (delay 0.19 s); every sample over the 30 spans zero beyond 1 ms of
   an edge (144 at edges, all the 16 samples after the silence's
   stored end, rounded to the millisecond); no line at all, so no
   number word. MISSED on 2 of 30: the room within 3 dB of its level in
   the 0.5 s after each tail (+4.0 and +9.4 dB). Both rise late rather
   than decay; the room's noise explains one by every figure, and most
-  likely the other, not proven.
+  likely the other, not proven. A second run, as built, waits on the
+  owner's word, with the monitor's speaker the default again.
 - The count fit to speak on the three stage-3 benches: 94 %, 93 % and
   99 % of distinct questions fit; "diagnos" refuses history questions.
 
