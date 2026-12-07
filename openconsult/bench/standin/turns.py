@@ -1,0 +1,162 @@
+"""What the stand-in hears and when it answers (the details of run 11b, the
+plan review's point 7c), from the live page's state alone, with no sound.
+
+Its own lines are known by time first: a final line is its own only when
+it began within one of its replies' sound and the allowance after, and
+holds half its words in that reply or three in a row of it. A line that
+began after a reply's sound and the allowance is the doctor's, whatever
+words it holds. A line's start is placed on the wall clock by the least
+delay seen between a line's end and its arrival.
+
+It answers the doctor's lines gathered since its last reply when no new
+final line and no change of the partial has come for QUIET_S; Alba's
+question once her silence has ended and AFTER_ALBA_S more; never her
+telling, and never a question she was stopped in."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from openconsult.alba import words as alba_words
+from openconsult.speech.matching import normalise
+
+ALLOWANCE_S = 6.0         # draft: a reply's own line may begin this long after its sound ended
+QUIET_S = 1.0             # draft: the quiet after a doctor's last line before an answer
+AFTER_ALBA_S = 0.3        # draft: the wait after her silence ends before answering her question
+BEFORE_SOUND_S = 0.5      # a line placed a little before its sound began, by the clock's rounding
+
+
+@dataclass
+class Spoken:
+    """One reply it spoke: its words and the wall times of its sound."""
+    words: list[str]
+    began: float
+    ended: float | None = None
+
+
+@dataclass
+class Turn:
+    """What it answers: the doctor's lines (numbers and words) and Alba's question, in order."""
+    lines: list[int] = field(default_factory=list)
+    texts: list[str] = field(default_factory=list)
+    alba: bool = False
+    last_final_at: float | None = None
+
+    def doctor(self) -> str:
+        return " ".join(self.texts)
+
+
+def three_in_a_row(line: list[str], reply: list[str]) -> bool:
+    runs = {tuple(reply[k:k + 3]) for k in range(len(reply) - 2)}
+    return any(tuple(line[k:k + 3]) in runs for k in range(len(line) - 2))
+
+
+def words_match(line: list[str], reply: list[str]) -> bool:
+    if not line:
+        return False
+    shared = sum(1 for w in line if w in set(reply))
+    return shared * 2 >= len(line) or three_in_a_row(line, reply)
+
+
+class Ears:
+    """Fed the page's state with the wall time it came; says when to answer."""
+
+    def __init__(self, allowance_s: float = ALLOWANCE_S, quiet_s: float = QUIET_S, after_alba_s: float = AFTER_ALBA_S):
+        self.allowance_s, self.quiet_s, self.after_alba_s = allowance_s, quiet_s, after_alba_s
+        self.spoken: list[Spoken] = []
+        self.seen: set[int] = set()
+        self.alba_seen: set[int] = set()
+        self.offset: float | None = None         # wall time minus the recording's time, least seen
+        self.pending = Turn()
+        self.last_change: float | None = None
+        self.partial = None
+        self.alba_quiet_since: float | None = None
+        self.alba_waiting: list[dict] = []
+        self.own: list[int] = []                  # the numbers of its own lines, never answered
+        self.conversation: list[tuple[str, str]] = []
+
+    # -------------------------------------------------------------- hearing
+
+    def place(self, start_s: float) -> float | None:
+        return None if self.offset is None else start_s + self.offset
+
+    def is_own(self, line: dict) -> bool:
+        began = self.place(float(line.get("start") or 0.0))
+        heard = normalise(line.get("text") or "")
+        for reply in self.spoken:
+            ended = reply.ended if reply.ended is not None else float("inf")
+            if began is not None and reply.began - BEFORE_SOUND_S <= began <= ended + self.allowance_s \
+                    and words_match(heard, reply.words):
+                return True
+        return False
+
+    def hear(self, state: dict, now: float) -> None:
+        transcript = state.get("transcript") or {}
+        for line in transcript.get("lines") or []:
+            if line.get("end") is not None:
+                gap = now - float(line["end"])
+                self.offset = gap if self.offset is None else min(self.offset, gap)
+        for line in transcript.get("lines") or []:
+            n = line.get("n")
+            if n in self.seen:
+                continue
+            self.seen.add(n)
+            self.last_change = now
+            if self.is_own(line):
+                self.own.append(n)
+                continue
+            self.pending.lines.append(n)
+            self.pending.texts.append(line.get("text") or "")
+            self.pending.last_final_at = now
+        if transcript.get("partial") != self.partial:
+            self.partial = transcript.get("partial")
+            self.last_change = now
+        self._hear_alba(state.get("alba") or {}, now)
+
+    def _hear_alba(self, alba: dict, now: float) -> None:
+        speaking = alba.get("speaking")
+        if speaking is not None:
+            self.alba_quiet_since = None
+        elif self.alba_quiet_since is None:
+            self.alba_quiet_since = now
+        for entry in alba.get("said") or []:
+            n = entry.get("n")
+            if n in self.alba_seen or entry.get("label") != alba_words.ALBA_ASKED:
+                continue                                   # her telling is never answered
+            if speaking is not None and speaking.get("span") == entry.get("span"):
+                continue                                   # still speaking: judged when her span has ended
+            self.alba_seen.add(n)
+            if entry.get("mark"):
+                continue                                   # a question she was stopped in is not answered
+            self.alba_waiting.append(entry)
+
+    # ------------------------------------------------------------- answering
+
+    def due(self, now: float, speaking: bool) -> Turn | None:
+        """The turn to answer now, or None. Never while its own voice speaks."""
+        if speaking:
+            return None
+        if self.alba_waiting and self.alba_quiet_since is not None and now - self.alba_quiet_since >= self.after_alba_s:
+            for entry in self.alba_waiting:
+                self.pending.texts.append(entry.get("words") or "")
+            self.pending.alba, self.alba_waiting = True, []
+            return self._take()
+        if self.pending.lines and self.last_change is not None and now - self.last_change >= self.quiet_s \
+                and not self.alba_waiting:
+            return self._take()
+        return None
+
+    def _take(self) -> Turn:
+        turn, self.pending = self.pending, Turn()
+        return turn
+
+    def spoke(self, reply: str, began: float) -> Spoken:
+        spoken = Spoken(normalise(reply), began)
+        self.spoken.append(spoken)
+        return spoken
+
+    def answered(self, turn: Turn, reply: str | None) -> None:
+        """The turn joins the conversation the model reads next, with the reply it spoke, or alone when the call failed."""
+        self.conversation.append(("doctor", turn.doctor()))
+        if reply:
+            self.conversation.append(("patient", reply))

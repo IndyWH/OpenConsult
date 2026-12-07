@@ -1,0 +1,282 @@
+"""The stand-in patient as a tool (spec 15.15, rulings 8, 36, 39 and 40;
+the details of run 11b; the plan review's point 7): it never answers its
+own lines, known by time first; it answers a doctor's line that began after
+its sound and the allowance whatever words it holds; it waits for the quiet
+after the doctor and for the end of Alba's silence; never her telling, not
+a stopped question; one answer a turn; a failed call says nothing and is
+recorded; silent in a consultation not marked; the password is typed once
+and stands in no argv, environment, file, record or output; and a reader
+on the sound socket changes nothing. Made pages, a made engine and a made
+voice: no sound, no model."""
+
+import io
+import json
+import os
+import sys
+
+import pytest
+
+from openconsult.alba import words as alba_words
+from openconsult.bench import cli, standin_commands
+from openconsult.bench.standin import session, tool, words
+from openconsult.bench.standin.turns import Ears
+from openconsult.teaching import bank
+from tests.test_sound import CAPTURE, PIECE, socket_to, started  # noqa: F401 - the fixture of a running consultation
+
+REPLY = "It started about three weeks ago on the right side of my head"
+
+
+def line(n, start, end, text):
+    return {"n": n, "speaker": "S1", "text": text, "start": start, "end": end, "confidence": None}
+
+
+def state(lines, partial=None, alba=None, live="live", standin=True):
+    return {"id": 1, "state": live, "standin": standin, "transcript": {"lines": lines, "partial": partial},
+            "alba": alba or {"speaking": None, "said": []}}
+
+
+# --------------------------------------------------------------- its ears
+
+def test_point_7c_its_own_line_is_known_by_time_first_and_a_doctors_later_line_is_answered_whatever_it_holds():
+    ears = Ears()
+    ears.hear(state([line(1, 0.0, 2.0, "Where is the headache?")]), now=102.5)     # the clock: wall = recording + 100.5
+    assert ears.offset == 100.5
+    spoken = ears.spoke(REPLY, 103.0)
+    spoken.began, spoken.ended = 103.0, 107.0
+    # Its own reply, heard back: began during its sound, its words.
+    ears.hear(state([line(1, 0.0, 2.0, "Where is the headache?"), line(2, 2.6, 6.4, "It started about three weeks ago")]), now=108.0)
+    assert ears.own == [2]
+    # The doctor quotes three of its words in a row, but begins after its sound and the allowance (107 + 6): the doctor's.
+    ears.hear(state([line(1, 0.0, 2.0, "x"), line(2, 2.6, 6.4, "x"), line(3, 14.0, 16.0, "So about three weeks ago, on the right?")]),
+              now=117.0)
+    assert ears.own == [2] and ears.pending.lines == [1, 3]
+    # Within the allowance, but none of its words: the doctor's too.
+    ears.hear(state([line(4, 7.0, 8.0, "Any jaw pain?")]), now=118.0)
+    assert 4 in ears.pending.lines
+
+
+def test_ruling_39_it_answers_after_a_second_of_quiet_and_a_change_of_the_partial_waits_again():
+    ears = Ears()
+    ears.hear(state([line(1, 0.0, 2.0, "Where is the pain?")]), now=10.0)
+    assert ears.due(10.5, speaking=False) is None
+    ears.hear(state([line(1, 0.0, 2.0, "Where is the pain?")], partial="And"), now=10.8)     # the doctor goes on
+    assert ears.due(11.5, speaking=False) is None
+    assert ears.due(11.9, speaking=True) is None                                             # never over its own voice
+    turn = ears.due(11.9, speaking=False)
+    assert turn.lines == [1] and turn.doctor() == "Where is the pain?" and ears.due(20.0, speaking=False) is None
+
+
+def alba_entry(n, span, label, words_, mark=None):
+    return {"n": n, "span": span, "label": label, "words": words_, "began_s": 3.0, "mark": mark}
+
+
+def test_ruling_39_her_question_is_answered_after_her_silence_and_the_margin_never_her_telling_nor_a_stopped_one():
+    ears = Ears()
+    telling = alba_entry(1, 1, alba_words.ALBA_SAID, "Hello. I am Alba, a computer voice.")
+    asked = alba_entry(2, 1, alba_words.ALBA_ASKED, "Do you have jaw pain when chewing?")
+    ears.hear(state([], alba={"speaking": {"span": 1}, "said": [telling, asked]}), now=20.0)
+    assert ears.due(25.0, speaking=False) is None                                             # she is still speaking
+    ears.hear(state([], alba={"speaking": None, "said": [telling, asked]}), now=26.0)        # her silence has ended
+    assert ears.due(26.2, speaking=False) is None
+    turn = ears.due(26.3, speaking=False)
+    assert turn.alba and turn.texts == ["Do you have jaw pain when chewing?"]
+    stopped = alba_entry(3, 2, alba_words.ALBA_ASKED, "Any change in", mark="stopped")
+    ears.hear(state([], alba={"speaking": None, "said": [telling, asked, stopped]}), now=40.0)
+    assert ears.due(45.0, speaking=False) is None
+
+
+# ------------------------------------------------------- its answers, made
+
+class MadeDoor:
+    def __init__(self, ok=True):
+        self.asked, self.ok = [], ok
+
+    def ask(self, job, user, sampling=None):
+        self.asked.append((job, user))
+        return type("Result", (), {"ok": self.ok, "answer": {"reply": REPLY, "facts_used": ["onset"]} if self.ok else None,
+                                   "failure": None if self.ok else "timeout", "detail": "made", "wall_ms": 900})()
+
+
+class MadeVoice:
+    def __init__(self):
+        self.said = []
+
+    def speak(self, text, clock):
+        self.said.append(text)
+        return {"first_sound_at": 50.0, "sound_end_at": 54.0, "first_s": 0.07, "make_s": 1.2, "error": None}
+
+
+def run_turn(tmp_path, door, lines_, now=10.0):
+    case = bank.read_bank().cases[3]
+    voice, said = MadeVoice(), []
+    clock = iter([now, now + 2.0, now + 3.0, now + 3.5, now + 4.0, now + 9.0, now + 9.5])
+    standin = tool.Standin(door, voice, case.scenario, tool.Record(tmp_path, clock=lambda: 0.0), 4, "A", said.append,
+                           clock=lambda: next(clock))
+    standin.heard(state(lines_))
+    standin.heard(state(lines_))                                  # two seconds later: the quiet has passed
+    standin.thread.join(5)
+    return standin, voice, said
+
+
+def records(folder):
+    return [json.loads(x) for x in (folder / tool.RECORD).read_text().splitlines()]
+
+
+def test_ruling_39_one_answer_a_turn_through_the_patient_job_and_its_record(tmp_path):
+    door = MadeDoor()
+    standin, voice, said = run_turn(tmp_path, door, [line(1, 0.0, 2.0, "Where is the headache?")])
+    standin.heard(state([line(1, 0.0, 2.0, "Where is the headache?")]))
+    assert len(door.asked) == 1 and door.asked[0][0] == "teaching_patient" and voice.said == [REPLY]
+    answer = [r for r in records(tmp_path) if r["kind"] == "answer"]
+    assert len(answer) == 1 and answer[0]["lines"] == [1] and answer[0]["reply"] == REPLY and answer[0]["voice"] == "A"
+    assert words.HEARD_DOCTOR.format(n=1) in said and words.ANSWERING in said
+
+
+def test_R30_a_failed_call_says_nothing_and_is_recorded(tmp_path):
+    standin, voice, said = run_turn(tmp_path, MadeDoor(ok=False), [line(1, 0.0, 2.0, "Where is the headache?")])
+    assert voice.said == [] and [r["kind"] for r in records(tmp_path)][-1] == "failed"
+    assert words.NO_REPLY.format(reason="timeout") in said
+
+
+class MadeSocket:
+    def __init__(self, states):
+        self.states, self.sent = list(states), []
+
+    def send(self, text):
+        self.sent.append(text)
+
+    def recv(self, timeout=None):
+        if not self.states:
+            raise TimeoutError
+        return json.dumps({"type": "state", "state": self.states.pop(0)})
+
+    def close(self):
+        pass
+
+
+def test_ruling_36_in_a_consultation_not_marked_it_hears_nothing_and_says_nothing(tmp_path):
+    door, voice = MadeDoor(), MadeVoice()
+    standin = tool.Standin(door, voice, bank.read_bank().cases[3].scenario, tool.Record(tmp_path), 4, "A", lambda s: None)
+    lines_ = [line(1, 0.0, 2.0, "Where is the headache?")]
+    sock = MadeSocket([state(lines_, standin=False)] * 6 + [state(lines_, live="stopping", standin=False)])
+    standin.follow(sock, state(lines_, standin=False), 0.001, session.BEAT, silent=True)
+    assert door.asked == [] and voice.said == [] and set(sock.sent) == {session.BEAT}
+
+
+# ----------------------------------------------------------- the voice rule
+
+def test_the_draft_rule_takes_the_first_voice_whose_label_fits_the_patient():
+    cast = [{"name": "H", "sex": "M", "older": False}, {"name": "A", "sex": "F", "older": False},
+            {"name": "V05", "sex": "F", "older": None}, {"name": "V07", "sex": "F", "older": True}]
+    assert tool.choose_voice(cast, {"sex": "female", "age": 71})[0] == "V07"
+    assert tool.choose_voice(cast, {"sex": "female", "age": 30})[0] == "A"
+    assert tool.choose_voice(cast[:3], {"sex": "female", "age": 71})[0] == "V05"
+    assert tool.choose_voice(cast[:2], {"sex": "female", "age": 71})[0] == "A"
+    assert tool.choose_voice(cast[1:], {"sex": "male", "age": 40})[0] is None
+
+
+# ------------------------------------------------------------ the password
+
+MADE_PASSWORD = "made-password-of-a-made-user-7"
+
+
+def test_ruling_40_no_option_of_the_command_takes_a_password_and_it_is_typed_once_with_letters_hidden():
+    parser = cli.argparse.ArgumentParser()
+    standin_commands.add_standin_commands(parser.add_subparsers())
+    options = {o for action in parser._subparsers._group_actions[0].choices["standin"]._actions for o in action.option_strings}
+    assert not any("pass" in o or "secret" in o or "key" in o for o in options)
+    asked = []
+    tty = type("Tty", (io.StringIO,), {"isatty": lambda self: True})()
+    assert session.read_password("http://127.0.0.1:8765", tty, ask=lambda p: asked.append(p) or MADE_PASSWORD) == MADE_PASSWORD
+    assert asked == [words.PASSWORD_ASK.format(address="http://127.0.0.1:8765")]
+    said = []
+    assert session.read_password("x", io.StringIO(MADE_PASSWORD + "\nnext line\n"), ask=None, say=said.append) == MADE_PASSWORD
+    assert said == [words.PASSWORD_NO_TERMINAL]
+
+
+def test_ruling_40_the_password_goes_to_127_0_0_1_alone():
+    for address in ("http://localhost:8765", "https://127.0.0.1:8765", "http://192.168.0.2:8765", "http://127.0.0.1"):
+        with pytest.raises(session.Refused):
+            session.App(address)
+    assert session.App("http://127.0.0.1:8765/").base == "http://127.0.0.1:8765"
+
+
+class MadeApp:
+    base = "http://127.0.0.1:8765"
+
+    def __init__(self, address):
+        self.got = []
+
+    def sign_in(self, password):
+        self.got.append(password)
+        return True
+
+    def newest(self):
+        return 0
+
+    def socket(self, n):
+        return MadeSocket([state([], live="stopping")]), state([], live="live", standin=True)
+
+
+def test_ruling_40_the_password_stands_in_no_argv_environment_file_record_or_output(tmp_path, monkeypatch, capsys):
+    program = tmp_path / "program"
+    monkeypatch.setattr(standin_commands.install.paths, "default_data_folder", lambda: tmp_path / "app-data")
+    monkeypatch.setattr(standin_commands.install, "installed", lambda folder: True)
+    monkeypatch.setattr(standin_commands, "player_command", lambda rate: ["/made/pw-play"])
+    (tmp_path / "voices").mkdir()
+    (tmp_path / "voices" / "A.safetensors").write_bytes(b"made")
+    made_voice = type("V", (), {"start": lambda self: {"load_s": 1.0, "cores": "all cores"}, "close": lambda self: None,
+                                "hush": lambda self: None})
+    argv = ["standin", "--app", "http://127.0.0.1:8765", "--case", "4", "--voices", str(tmp_path / "voices"), "--program",
+            str(program), "--record", str(tmp_path / "record"), "--kind", "vllm", "--engine", "http://127.0.0.1:8172", "--voice", "A"]
+    parser = cli.argparse.ArgumentParser()
+    standin_commands.add_standin_commands(parser.add_subparsers())
+    args = parser.parse_args(argv)
+    (tmp_path / "record").mkdir()
+    apps = []
+    code = standin_commands.cmd_standin(args, say=print, read_password=lambda address: MADE_PASSWORD,
+                                        make_voice=lambda folder, voice: made_voice(),
+                                        make_app=lambda address: apps.append(MadeApp(address)) or apps[-1],
+                                        open_door=lambda a: (MadeDoor(), None, None))
+    assert code == 0 and apps[0].got == [MADE_PASSWORD]                       # it reached the sign-in, and only there
+    out = capsys.readouterr()
+    assert MADE_PASSWORD not in out.out + out.err
+    assert MADE_PASSWORD not in " ".join(argv + sys.argv) and MADE_PASSWORD not in json.dumps(dict(os.environ))
+    for path in tmp_path.rglob("*"):
+        if path.is_file():
+            assert MADE_PASSWORD.encode() not in path.read_bytes(), path
+    assert [r["kind"] for r in records(tmp_path / "record")][:2] == ["signed_in", "voice"]
+
+
+# ----------------------------------------------------------- the reader
+
+def test_ruling_8_a_reader_that_beats_and_leaves_changes_nothing_in_the_consultation(started, tmp_path):  # noqa: F811
+    app, client, worker = started
+    consultation = app.state.parts.running[1]
+    with socket_to(client, "/consultations/1/sound") as page:
+        page.send_text(json.dumps(CAPTURE))
+        page.receive_text()
+        page.send_bytes(PIECE)
+        settled(page, worker)
+        before = (consultation.page_state()["transcript"], consultation.page_state()["alba"], len(worker.requests),
+                  consultation.version)
+        with socket_to(client, "/consultations/1/sound") as reader:
+            reader.receive_text()
+            for _ in range(4):
+                reader.send_text(session.BEAT)
+        after = (consultation.page_state()["transcript"], consultation.page_state()["alba"], len(worker.requests),
+                 consultation.version)
+        assert after == before                                  # no sound, no line, no span of hers, no change of state
+        page.send_bytes(PIECE)                                  # the doctor's page goes on as before
+        settled(page, worker)
+        assert len(worker.requests) > before[2]
+
+
+def settled(page, worker):
+    """The doctor's sound heard to its end: the made worker asked nothing new for half a second."""
+    import time
+    seen, still = -1, 0
+    while still < 5:
+        time.sleep(0.1)
+        still = still + 1 if len(worker.requests) == seen else 0
+        seen = len(worker.requests)

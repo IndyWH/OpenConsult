@@ -31,7 +31,6 @@ SPOKE = "Spoke, {seconds} s."
 NO_REPLY = "No reply came ({reason}). I say nothing and wait for the next line."
 ENDED = "Consultation {n} has stopped. Ending."
 STOPPED = "Stopped."
-LOGIN_ENDED = "The login has ended. Start me again."
 NO_PLAYER = "pw-play is not on this computer, so I cannot speak."
 NOT_BUILT = "The voice program is not built: run openconsult-bench standin-install --folder DIR"
 # The run's own drafts, for what the plan did not name (the plan review's points 7a and 9a).
