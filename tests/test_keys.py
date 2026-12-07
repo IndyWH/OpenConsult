@@ -2,6 +2,8 @@
 5b): one module reads them, a worker holds its own key and no other, and
 a key appears nowhere it should not. Every key here is made up."""
 
+import socket
+
 from openconsult import words
 from openconsult.settings import keys
 from openconsult.speech import environment
@@ -48,7 +50,11 @@ def test_6_4_a_cloud_choice_is_installed_with_the_base_app_alone(tmp_path):
 
 
 def test_10_4_the_apps_door_fails_plainly_with_no_key_and_starts_nothing(tmp_path):
-    door = make_door(tmp_path, SPEECHMATICS, environ={})
+    # The real worker's connection goes to a made proxy on this machine that refuses it, so the suite never looks up
+    # or reaches the service. The proxy is no key and changes nothing the test pins.
+    made_proxy = socket.socket()
+    made_proxy.bind(("127.0.0.1", 0))                                                 # bound, never listening: refused
+    door = make_door(tmp_path, SPEECHMATICS, environ={"WSS_PROXY": f"http://127.0.0.1:{made_proxy.getsockname()[1]}"})
     failed = door.open(16000, speakers=1)
     assert (failed.failure, failed.detail) == ("no_key", words.NO_KEY.format(service="Speechmatics", name="SPEECHMATICS_API_KEY"))
     assert not (tmp_path / "speech").exists()                                       # no log, no worker
@@ -57,3 +63,4 @@ def test_10_4_the_apps_door_fails_plainly_with_no_key_and_starts_nothing(tmp_pat
     door.close()
     log = tmp_path / "speech" / "speechmatics" / "worker.log"
     assert not log.exists() or MADE_UP not in log.read_text(errors="replace")      # the log never holds the key
+    made_proxy.close()
