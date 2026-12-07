@@ -108,6 +108,9 @@
       else if (speech.state === 'starting') node.textContent = words.SPEECH_STARTING;
       else if (speech.state === 'open') node.textContent = words.LISTENING;
       else node.textContent = '';
+      // Ruling 35: the owner's sentence, drawn by the page itself, shown once the worker has said it runs on the processor.
+      const processor = document.getElementById('processor-sentence');
+      if (processor) processor.hidden = !state.processor;
     },
     spinner: function (state) {
       document.getElementById('spinner').hidden = !state.spinning;

@@ -191,6 +191,9 @@ SIGNS = "Signs to check"
 SPEAKER_WORD = "Speaker {n}"
 LISTENING = "Listening."
 SPEECH_STARTING = "Starting the speech worker."
+# The owner's sentence, letter for letter (15.15, ruling 35): a local speech choice on the processor where there is a card.
+TRANSCRIBING_ON_PROCESSOR = ("Transcription is running on the processor, because the graphics card could not be used. "
+                             "Lines may come late. Close the app, restart the computer and start the app again.")
 WAITING_FOR_WORDS = "No words yet."
 PASS_RUNNING = "The model is reading the transcript."
 FROM_EARLIER_PASS = "From the earlier pass."

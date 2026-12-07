@@ -12,6 +12,7 @@ from openconsult.settings import thresholds
 from openconsult.settings.stored import DEFAULT_RETENTION_DAYS, retention_problem
 from openconsult.settings.connections import SERVICES
 from openconsult.settings.path import CLAUDE
+from openconsult.speech import where
 from openconsult.web import cloud as cloud_web, guards, guidelines as guidelines_web, panel as panel_web, settings_local, steps as steps_web
 from openconsult.alba import words as alba_words
 from openconsult.web import alba_settings, teaching as teaching_web
@@ -208,6 +209,8 @@ def _settings_page(request: Request, user, refused=None, pending=None, from_pane
     done, at = request.query_params.get("done", ""), request.query_params.get("at")
     covered = None if pending else cloud_web.covered_view(parts(request))
     context = dict(user=user, active="settings", machine=parts(request).machine,
+                   # Ruling 35: any speech choice of this computer that has said it runs on the processor, where there is a card.
+                   processor=where.sentence(parts(request).machine.case, parts(request).doors.values()),
                    # The picture of This machine, with the small table of what its boxes do not say (15.13, ruling 56).
                    panel=panel_web.build(parts(request)), room=room_lines(request), pointer=pointer(request),
                    # A choice pressed in the picture that waits for its statement: the page goes to it by itself.

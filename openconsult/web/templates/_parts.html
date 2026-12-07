@@ -14,6 +14,7 @@
   {% endfor %}
 </table>
 <p class="sentence">{{ machine.sentence }}</p>
+{% if processor is defined and processor %}<p class="failed" id="processor-sentence">{{ processor }}</p>{% endif %}
 {%- endmacro %}
 
 {# The control panel of This machine (15.13, rulings 6 and 56): one picture, the same at step 2 of the first run and at

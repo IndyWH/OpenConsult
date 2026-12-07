@@ -21,6 +21,7 @@ from openconsult.patients.patients import parse_date, problem
 from openconsult.settings.connections import LIMIT_S
 from openconsult.settings.path import CLAUDE, SPEECHMATICS, ChosenPath
 from openconsult.settings.statement import mark_lines, statement_for
+from openconsult.speech import where
 from openconsult.speech.choices import NEMOTRON, SPEECHMATICS as SPEECHMATICS_CHOICE, WHISPERX_PYANNOTE
 from openconsult.web import guards, steps as steps_web
 from openconsult.web.guards import Redirect, parts
@@ -220,7 +221,9 @@ def _start_context(request: Request, user, patient, state: StartState, run=None,
                 mark=mark_lines(path), start_notice=state.notice, run=run.id if run is not None else None, testing=testing, poll=poll,
                 # A patient with an approved note gets the list and the switch, on by default (ruling 3; D25).
                 earlier=earlier_lines(notes), switch=bool(notes),
-                problem=state.problem, page_path=f"/consultations/start/{patient.id}")
+                problem=state.problem, page_path=f"/consultations/start/{patient.id}",
+                # Ruling 35: shown once the choice's worker has said where it runs; it never refuses a start.
+                processor=where.sentence(p.machine.case, [choice.door] if choice.door and not path.speechmatics_live else []))
 
 
 # How long a page with no script waits for the tests it asked the result of: their own limits, and a little more.
@@ -360,6 +363,7 @@ def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, ear
                                 p.settings.data_folder, p.clock, on_stop=p.finaliser, notes=p.notes, converter=p.converter,
                                 background=block, guidelines=p.guidelines, whole=p.whole)
     consultation.on_final = _on_final(p)
+    consultation.machine_case = p.machine.case      # so the live page can say when speech runs on the processor (ruling 35)
     # Alba's voice and the sound checks as they stand at Start, held to the end like the path (7.3; 15.15, rulings 6
     # and 23): the newest check decides until the page names its speaker and microphone, then the newest for those two.
     voice_on, check = p.stored.alba_voice, p.alba_checks.newest()

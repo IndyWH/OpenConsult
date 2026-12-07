@@ -32,6 +32,7 @@ from openconsult.guidelines.panel import PanelState
 from openconsult.llm.door import Door
 from openconsult.patients.audit import Audit, Clock, now_local
 from openconsult.patients.patients import PatientRow
+from openconsult.speech import where
 from openconsult.speech.door import Door as SpeechDoor
 from openconsult.speech.loudness import Loudness
 
@@ -107,6 +108,7 @@ class Consultation:
         self.intended_minutes = int(intended_minutes)
         self.started_at = started_at
         self.speech_door = speech
+        self.machine_case: str | None = None    # the machine as the app read it at start, given at Start (ruling 35)
         self.llm = llm
         self.rows = rows
         self.audit = audit
@@ -442,6 +444,7 @@ class Consultation:
                 "speech": {"state": self.speech.state, "reason": self.speech.reason, "failure": self.speech_failure,
                            "trying": self.speech.trying, "back": self.speech.back, "session": self.session},
                 "background": self.background is not None,     # the mark of 8.5
+                "processor": where.on_processor(self.machine_case, self.speech_door),   # ruling 35's sentence
                 "transcript": {
                     "lines": [{"n": s.n, "speaker": s.line.speaker, "text": s.line.text, "start": s.line.start,
                                "end": s.line.end, "confidence": s.line.confidence} for s in self.transcript.heard],

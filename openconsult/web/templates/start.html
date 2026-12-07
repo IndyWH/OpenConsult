@@ -21,6 +21,7 @@
       </select>
     </label>
     <table class="plain facts"><tr><th>{{ words.ROW_SPEECH_IN_USE }}</th><td>{{ speech or problem }}</td></tr></table>
+    {% if processor %}<p class="failed" id="processor-sentence">{{ processor }}</p>{% endif %}
     <table class="plain facts" id="path"><tr><th>{{ words.ROW_MODEL_IN_USE }}</th><td>{{ model }}</td></tr></table>
     {% if mark %}{{ cloud_mark(mark) }}{% endif %}
     {# On a path with a cloud service the page is sent at once and its tests run beside it (15.13, ruling 51). The
