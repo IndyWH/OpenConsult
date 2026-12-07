@@ -226,6 +226,7 @@
     {% if done == "alba-check" %}<p class="notice" id="alba-check-passed" role="status">{{ a.CHECK_PASSED }}</p>{% endif %}
     {% if done == "alba-check-next" %}<p class="notice" id="saved-alba-check-next" role="status">{{ a.SAVED_NOW_CHECK }}</p>{% endif %}
     {% if alba.passed %}<p id="alba-passed">{{ alba.passed.line }}</p>{% if alba.passed.not_told %}<p class="mark" id="alba-not-told">{{ a.SPEAKER_NOT_TOLD }}</p>{% endif %}
+    {% elif alba.check_failed %}<p class="mark" id="alba-check-failed">{{ alba.check_failed.line }}</p>{% if alba.check_failed.way %}<p class="mark" id="alba-check-failed-way">{{ alba.check_failed.way }}</p>{% endif %}
     {% else %}<p class="mark" id="alba-no-check">{{ a.NO_CHECK_YET }}</p>{% endif %}
     <div id="alba-check-run" data-worklet-mark="{{ static_mark('recorder-worklet.js') }}">
       <button type="button" id="run-alba-check"{% if alba.press_reason %} aria-describedby="alba-check-reason"{% endif %} disabled data-reason="{{ alba.press_reason or '' }}">{{ a.RUN_CHECK }}</button>

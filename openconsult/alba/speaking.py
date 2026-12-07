@@ -60,12 +60,13 @@ def key_of(text: str) -> str:
 
 
 class Speaking:
-    def __init__(self, consultation, voice, said: Said, voice_on: bool, check: dict | None):
+    def __init__(self, consultation, voice, said: Said, voice_on: bool, check: dict | None, check_for=None):
         self.c = consultation
         self.voice = voice
         self.said = said
         self.voice_on = bool(voice_on)
-        self.check = check
+        self.check = check                     # the newest check at Start: it decides until the page names its devices
+        self._check_for = check_for            # (speaker, microphone) -> the newest check for them, as at Start
         self.devices: tuple[str, str] | None = None
         self.open: Open | None = None
         self.making = False
@@ -78,6 +79,13 @@ class Speaking:
 
     # ------------------------------------------------------------ state
 
+    def check_in_force(self) -> dict | None:
+        """The check that decides (ruling 23): the newest for the speaker and the microphone in use where the page
+        has named them, else the newest of all at Start."""
+        if self.devices is not None and self._check_for is not None:
+            return self._check_for(*self.devices)
+        return self.check
+
     def off_reason(self) -> str | None:
         """Why no tap acts now, the first that holds, or None (R15)."""
         if not self.voice.installed:
@@ -86,11 +94,14 @@ class Speaking:
             return words.TAP_OFF_AT_START
         if self.voice.state == "failed":
             return words.VOICE_STOPPED.format(reason=self.voice.reason)
-        if self.check is None:
-            return words.TAP_NO_CHECK
+        check = self.check_in_force()
+        if check is None:
+            return words.TAP_DEVICE_CHANGED if self.check is not None and self.devices is not None else words.TAP_NO_CHECK
+        if check.get("passed") == 0:                    # every row the check writes says passed, 1 or 0
+            return words.TAP_CHECK_FAILED
         if self.c.capture is None or self.devices is None:
             return words.TAP_NO_MICROPHONE
-        if self.devices != (self.check["speaker"], self.check["microphone"]):
+        if self.devices != (check["speaker"], check["microphone"]):
             return words.TAP_DEVICE_CHANGED
         if self.open is not None or self.making:
             return words.TAP_SPEAKING
@@ -152,7 +163,7 @@ class Speaking:
             pcm, rate, parts, telling_s = made
             self.span_n += 1
             sound_s = len(pcm) / 2 / rate
-            tail_s = tail_of(self.check.get("tail_s"))
+            tail_s = tail_of(self.check_in_force().get("tail_s"))
             began = self.c.begin_span(self.span_n, sound_s, tail_s)
             self.said.add_span(self.c.id, self.span_n, parts, began, tail_s, self.voice.stamp)
             self.rows = self.said.of(self.c.id)

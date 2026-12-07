@@ -248,15 +248,22 @@ def test_ruling_10_R31_each_state_of_the_section_after_teaching_and_no_control_f
     assert words.NO_CHECK_YET in shown and words.SECTION_LINE in shown
     assert not re.search(r"face|auto", shown, re.I)
     assert "/static/alba-check.js" in page and 'id="alba-check-words"' in page
-    # Installed, on, a check passed: the speaker and microphone of the last that passed, and its date; a speaker the
-    # browser did not name is said plainly.
+    # Installed, on: the newest check, passed or failed, with its date (ruling 23; restated in run 11b, which shows a
+    # newer failed check where run 11a showed the last that passed). A failed one gives its way in its own sentence.
     app, client, voice = app_with(tmp_path / "b", clock, machine)
     p = app.state.parts
     p.alba_checks.add(speaker=words.NOT_TOLD, microphone="Made microphone", answer="yes", passed=True)
     p.alba_checks.add(speaker="Another speaker", microphone="Made microphone", answer="no", passed=False, failure="no")
     shown = section(client).replace("&#39;", "'")
+    date = app_words.plain_date(datetime.fromisoformat(p.alba_checks.newest()["at"]))
+    assert words.CHECK_FAILED_ON.format(date=date, speaker="Another speaker", microphone="Made microphone") in shown
+    assert words.CHECK_NOT_CLEAR in shown and "Passed on" not in shown
+    # A later check that passed is shown in its place; a speaker the browser did not name is said plainly.
+    p.alba_checks.add(speaker=words.NOT_TOLD, microphone="Made microphone", answer="yes", passed=True)
+    shown = section(client).replace("&#39;", "'")
     date = app_words.plain_date(datetime.fromisoformat(p.alba_checks.last_passed()["at"]))
     assert words.CHECK_PASSED_ON.format(date=date, speaker=words.NOT_TOLD, microphone="Made microphone") in shown
+    assert words.CHECK_NOT_CLEAR not in shown
     assert words.SPEAKER_NOT_TOLD in shown and 'value="on" checked>' in shown
     assert words.VOICE_IS_INSTALLED.format(voice="en_GB-alba-medium", version="1.8.0") in shown
     assert 'id="run-alba-check" disabled data-reason=""' in shown            # the press is the script's to switch on

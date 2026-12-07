@@ -360,10 +360,13 @@ def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, ear
                                 p.settings.data_folder, p.clock, on_stop=p.finaliser, notes=p.notes, converter=p.converter,
                                 background=block, guidelines=p.guidelines, whole=p.whole)
     consultation.on_final = _on_final(p)
-    # Alba's voice and the sound check in force, held from Start to the end like the path (7.3; 15.15, ruling 6).
-    voice_on, check = p.stored.alba_voice, p.alba_checks.last_passed()
+    # Alba's voice and the sound checks as they stand at Start, held to the end like the path (7.3; 15.15, rulings 6
+    # and 23): the newest check decides until the page names its speaker and microphone, then the newest for those two.
+    voice_on, check = p.stored.alba_voice, p.alba_checks.newest()
     p.consultations.set(cid, alba_voice=int(voice_on), alba_check_id=check["id"] if check else None)
-    consultation.alba = Speaking(consultation, p.voice, p.said, voice_on, check)
+    up_to = check["id"] if check else None
+    consultation.alba = Speaking(consultation, p.voice, p.said, voice_on, check,
+                                 check_for=lambda speaker, microphone: p.alba_checks.newest_for(speaker, microphone, up_to))
     p.running[cid] = consultation
     p.audit.record("consultation.started", f"consultation {cid}, patient {patient.id}, {minutes} minutes")
     p.logins.consultation_running = True

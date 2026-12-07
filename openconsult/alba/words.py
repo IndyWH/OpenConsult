@@ -42,6 +42,9 @@ TAP_NOT_INSTALLED = "Alba's voice is not installed on this computer."
 TAP_OFF_AT_START = "Alba's voice was off when this consultation started."
 TAP_NO_CHECK = "The sound check has not passed for this speaker and microphone. Run it in Settings, Alba."
 TAP_DEVICE_CHANGED = "The speaker or the microphone has changed since the sound check. Run it again in Settings, Alba."
+# Drafts of run 11b (ruling 23): a failed check is kept and takes the taps off until a later one passes.
+TAP_CHECK_FAILED = "The last sound check failed. Run it again in Settings, Alba."
+CHECK_FAILED_ON = "The last sound check, on {date}, failed: speaker {speaker}, microphone {microphone}."
 TAP_SPEAKING = "Alba is speaking."
 TAP_NO_MICROPHONE = "The microphone has not started yet."
 # A press the server refused (R15: never swallowed); the page shows it beside the questions.

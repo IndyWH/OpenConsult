@@ -2,8 +2,9 @@
 R15, R31; the details of run 11a): her voice, on or off, a tick that saves
 by itself (15.13, ruling 47); whether the voice is installed, and the
 command when it is not; the sound check, on a socket of its own with no
-consultation, and the speaker and microphone of the last check that
-passed, with its date. No control for the face and none for auto mode."""
+consultation, and the speaker and microphone of the newest check, passed
+or failed, with its date (ruling 23). No control for the face and none
+for auto mode."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
 
 from openconsult import words as app_words
 from openconsult.alba import environment, words
+from openconsult.alba.silence import TAIL_CEILING_S
 from openconsult.alba.soundcheck import SoundCheck
 from openconsult.web import guards
 from openconsult.web.guards import Redirect, parts
@@ -53,17 +55,29 @@ def script_words() -> str:
     return json.dumps({name: getattr(words, name) for name in SCRIPT_WORDS}).replace("</", "<\\/")
 
 
+# The way a kept check failed, as its own sentence of run 11a, where the row alone can tell it whole; a page's
+# failure to play or to open the microphone kept no reason, so its row gives the first line alone.
+FAILED_WAYS = {"no": lambda row: words.CHECK_NOT_CLEAR, "not_heard": lambda row: words.CHECK_NOT_HEARD,
+               "tail_over": lambda row: words.CHECK_TAIL_LONG.format(tail=f"{float(row['tail_s'] or 0):.1f}",
+                                                                     ceiling=f"{TAIL_CEILING_S:.1f}")}
+
+
 def settings_view(p) -> dict:
-    passed = p.alba_checks.last_passed()
-    shown = None
-    if passed:
-        shown = {"line": words.CHECK_PASSED_ON.format(date=app_words.plain_date(datetime.fromisoformat(passed["at"])),
-                                                     speaker=passed["speaker"], microphone=passed["microphone"]),
-                 "not_told": passed["speaker"] == words.NOT_TOLD}
+    """The section shows the newest check, passed or failed, with its date (ruling 23)."""
+    newest = p.alba_checks.newest()
+    shown = failed = None
+    if newest:
+        named = {"date": app_words.plain_date(datetime.fromisoformat(newest["at"])), "speaker": newest["speaker"],
+                 "microphone": newest["microphone"]}
+        if newest["passed"]:
+            shown = {"line": words.CHECK_PASSED_ON.format(**named), "not_told": newest["speaker"] == words.NOT_TOLD}
+        else:
+            way = FAILED_WAYS.get(newest["failure"])
+            failed = {"line": words.CHECK_FAILED_ON.format(**named), "way": way(newest) if way else None}
     return {"installed": p.voice.installed, "on": p.stored.alba_voice,
             "installed_line": words.VOICE_IS_INSTALLED.format(voice=environment.VOICE_NAME, version=piper_version()),
             "failed": words.VOICE_STOPPED.format(reason=p.voice.reason) if p.voice.state == "failed" else None,
-            "passed": shown, "press_reason": press_reason(p)}
+            "passed": shown, "check_failed": failed, "press_reason": press_reason(p)}
 
 
 @router.post("/settings/alba-voice")
@@ -87,7 +101,8 @@ async def save_voice(request: Request, user=Depends(guards.logged_in)):
     elif not p.logins.consultation_running:
         p.voice.close()
     keep = fields.get("place") == "keep"
-    if on and p.alba_checks.last_passed() is None:
+    newest = p.alba_checks.newest()
+    if on and (newest is None or not newest["passed"]):
         raise Redirect("/settings?done=alba-check-next" + ("" if keep else "#alba-check"))
     raise Redirect("/settings?done=alba-voice" + ("" if keep else "#alba"))
 

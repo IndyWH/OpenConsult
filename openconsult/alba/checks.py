@@ -1,8 +1,9 @@
 """The rows of the sound check (spec 15.15, ruling 6; V1_LESSONS 4.18):
 each check with the names of the speaker and the microphone as the
 browser gave them, what was measured and the doctor's answer. Nothing of
-the sound is kept. A tap acts only under a check that passed for the
-speaker and the microphone in use."""
+the sound is kept. A tap acts only when the newest check for the speaker
+and the microphone in use passed (ruling 23): a failed check is kept with
+its way of failing and takes the taps off until a later one passes."""
 
 from __future__ import annotations
 
@@ -42,4 +43,18 @@ class Checks:
 
     def last(self) -> dict | None:
         found = self._db.query_one("SELECT * FROM alba_check ORDER BY id DESC LIMIT 1")
+        return dict(found) if found else None
+
+    def newest(self) -> dict | None:
+        """The newest check of all, passed or failed (ruling 23): it decides while the speaker and the microphone
+        in use are not known yet, so a failed check takes the taps off until one passes."""
+        return self.last()
+
+    def newest_for(self, speaker: str, microphone: str, up_to: int | None = None) -> dict | None:
+        """The newest check, passed or failed, for this speaker and this microphone, no newer than check up_to:
+        where the app knows the two in use, this check decides (ruling 23; the review of run 11b's plan, point 5)."""
+        sql, args = "SELECT * FROM alba_check WHERE speaker = ? AND microphone = ?", [speaker, microphone]
+        if up_to is not None:
+            sql, args = sql + " AND id <= ?", [*args, up_to]
+        found = self._db.query_one(sql + " ORDER BY id DESC LIMIT 1", tuple(args))
         return dict(found) if found else None
