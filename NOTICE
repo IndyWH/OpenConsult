@@ -372,7 +372,8 @@ sha256; the gated weights with voice cloning are never fetched or read:
     model.safetensors at a7056f505a4a8ca72d8b5fb1440071d6f1a35739 and
     tokenizer.json at 00eac05ed3d16bdc3f6b5d598874019c34a89214, licensed
     CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Authors:
-    Kyutai, the team named on the model card at the address above.
+    Orsini M., Rouard S., De Marmiesse G., Volhejn V., Zeghidour N.,
+    Défossez A. (Kyutai).
 
 The cast's saved voices are private and in no commit; the repo's cast
 file, openconsult/bench/standin/cast.json, names each by a made name, its
