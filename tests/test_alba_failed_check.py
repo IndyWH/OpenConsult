@@ -102,6 +102,22 @@ def test_ruling_23_the_section_shows_a_failed_check_s_way_where_its_row_can_tell
     assert words.CHECK_TAIL_LONG.format(tail="2.0", ceiling="1.5") in shown
 
 
+def test_ruling_23_a_failed_check_and_its_way_are_drawn_as_a_problem_and_a_passed_check_as_before(tmp_path, clock, machine):
+    """Mail 5 of run 11b: a failure is never the faintest thing in the section. The failed check's line and the
+    sentence under it carry the page's style for a problem (ruling 35's sentence's), not the faint one."""
+    from tests.test_alba_check import app_with, section
+    app, client, _ = app_with(tmp_path, clock, machine)
+    checks = app.state.parts.alba_checks
+    checks.add(speaker=SPEAKER, microphone=MIC, answer="yes", passed=False, failure="tail_over", tail_s=2.04)
+    shown = section(client)
+    assert '<p class="failed" id="alba-check-failed">' in shown
+    assert '<p class="failed" id="alba-check-failed-way">' in shown
+    assert 'class="mark" id="alba-check-failed' not in shown
+    checks.add(speaker=SPEAKER, microphone=MIC, answer="yes", passed=True, tail_s=0.4)
+    shown = section(client)
+    assert '<p id="alba-passed">' in shown and 'id="alba-check-failed"' not in shown      # the passed line is unchanged
+
+
 def test_ruling_23_with_no_check_at_all_the_taps_are_off_as_before(room):
     r = room()
     c = _attach(r, Checks(r.db))
