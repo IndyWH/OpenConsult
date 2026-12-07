@@ -9,7 +9,9 @@ fails is the reason.
       before the end, at least 3 words and at most 200 characters;
   (b) a question: it ends with a question mark, which is never added;
   (c) nothing that advises, reassures or interprets: none of the phrases
-      below, v1's list of tests/test_speech.py without "you have";
+      below, v1's list of tests/test_speech.py without "you have" and,
+      by ruling 21, without "diagnos", which refused a plain question
+      about a past diagnosis;
   (d) no diagnosis: no name of a differential of the same pass, compared
       as speech/matching normalises, as a run of whole words.
 
@@ -30,7 +32,7 @@ MAX_CHARS = 200
 BRACKETS = "()[]{}"
 INSIDE = ".?!;"
 PHRASES = ("you should", "it's probably", "it is probably", "don't worry", "do not worry", "try not to worry",
-           "nothing to worry", "likely", "diagnos", "i think you", "recommend", "you need to take", "it sounds like")
+           "nothing to worry", "likely", "i think you", "recommend", "you need to take", "it sounds like")
 CURLY = {"’": "'", "‘": "'"}
 
 
