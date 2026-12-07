@@ -82,7 +82,7 @@ def worker_env(data_folder: Path, environ: Mapping[str, str] = os.environ) -> di
 
 
 def _fetch(data_folder: Path, which: str, target: Path, run: Callable, environ: Mapping[str, str]) -> dict | None:
-    env = {k: v for k, v in environ.items() if k not in speech_environment.KEY_NAMES and k != "HF_HUB_OFFLINE"}
+    env = {k: v for k, v in speech_environment.helper_env(environ).items() if k not in speech_environment.KEY_NAMES and k != "HF_HUB_OFFLINE"}
     env.update(HF_HUB_DISABLE_IMPLICIT_TOKEN="1", HF_HOME=str(folder(data_folder) / "hub"))
     done = run([str(python(data_folder)), str(WORKER_FOLDER / "fetch.py"), "--folder", str(target), "--model", which],
                env=env, capture_output=True, text=True)

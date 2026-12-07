@@ -78,6 +78,16 @@ def worker_command(data_folder: Path, choice: Choice, system: str | None = None)
     return [str(interpreter), str(choice.worker_folder / "worker.py")]
 
 
+def helper_env(environ: Mapping[str, str] = os.environ) -> dict:
+    """The one place that gives a helper program its environment: the app's
+    own, with onnxruntime's telemetry switched off whatever the app's holds
+    (15.15, ruling 31). Every process the app or the bench starts from a
+    helper environment is given this or worker_env, which builds on it."""
+    env = dict(environ)
+    env["ORT_DISABLE_TELEMETRY"] = "1"
+    return env
+
+
 def worker_env(environ: Mapping[str, str] = os.environ, key_name: str | None = None,
                key: str | None = None) -> dict:
     """The app's environment, so the hub's own settings and sign-in are
@@ -85,7 +95,7 @@ def worker_env(environ: Mapping[str, str] = os.environ, key_name: str | None = N
     loads from disk only. Every key's name is taken out, then the one key
     this worker needs is put in: a worker holds its own key and no other,
     and never on its command line."""
-    env = {name: value for name, value in environ.items() if name not in KEY_NAMES}
+    env = {name: value for name, value in helper_env(environ).items() if name not in KEY_NAMES}
     env.update(HF_HUB_OFFLINE="1", PYTHONUNBUFFERED="1")
     if key_name and key:
         env[key_name] = key
@@ -117,7 +127,7 @@ def build(data_folder: Path, choice: Choice, say: Callable = lambda line: None,
 
 def _models(data_folder, choice, built, say, run, environ, system) -> Report:
     fetched = run([str(python(data_folder, choice, system)), str(choice.worker_folder / "fetch.py")],
-                  env=dict(environ), capture_output=True, text=True)
+                  env=helper_env(environ), capture_output=True, text=True)
     models = []
     for line in (fetched.stdout or "").splitlines():
         if line.startswith("{"):

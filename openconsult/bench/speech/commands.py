@@ -8,9 +8,10 @@ cloud arm without consent."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Mapping
 
 import openconsult
 from openconsult import words
@@ -29,16 +30,18 @@ def forbidden_for(data_folder: Path, recordings: list[banked.Recording], key_fol
     return (REPO, paths.default_data_folder(), Path(data_folder), *extra, *banked.folders_of(recordings))
 
 
-def speech_fetch(data_folder: Path, say: Callable = print, run: Callable = subprocess.run) -> int:
+def speech_fetch(data_folder: Path, say: Callable = print, run: Callable = subprocess.run,
+                 environ: Mapping[str, str] = os.environ) -> int:
     """The models of the tied pair, found or fetched with the Nemotron
-    environment's Python, as install-speech finds a choice's."""
+    environment's Python, as install-speech finds a choice's, in the helper
+    environment with the telemetry switch (15.15, ruling 31)."""
     arm = ARMS["nemotron_tied_pair"]
     if not environment.installed(data_folder, arm.environment_of):
         say(words.BENCH_ARM_NEEDS_ENVIRONMENT.format(arm=arm.name, choice=arm.environment_of.name))
         return 7
     say(words.BENCH_MODEL_FETCH.format(arm=arm.name, choice=arm.environment_of.name))
     fetched = run([str(environment.python(data_folder, arm.environment_of)), str(arm.worker_script.with_name("fetch.py"))],
-                  capture_output=True, text=True)
+                  env=environment.helper_env(environ), capture_output=True, text=True)
     models = [json.loads(line) for line in (fetched.stdout or "").splitlines() if line.startswith("{")]
     for model in models:
         say(environment._model_sentence(model))
