@@ -283,7 +283,8 @@ def test_6_5_version_12_is_again_what_a_folder_met_before_20_nov_no_table_of_a_j
     # The script of version 12 is never changed again once a folder may have met it: it makes no recording_left.
     # Restated in run 10b, which adds version 14, teaching's own tables. OLD: ... == schema.VERSION == 13. The number alone changes.
     # Restated in run 11a, which adds version 15, the record of Alba's words. OLD: ... == schema.VERSION == 14. The number alone changes.
-    assert "recording_left" not in schema.MIGRATIONS[12] and "recording_left" in schema.MIGRATIONS[13] and max(schema.MIGRATIONS) == schema.VERSION == 15
+    # Restated in run 11b, which adds version 16, the stand-in's mark. OLD: ... == schema.VERSION == 15. The number alone changes.
+    assert "recording_left" not in schema.MIGRATIONS[12] and "recording_left" in schema.MIGRATIONS[13] and max(schema.MIGRATIONS) == schema.VERSION == 16
     # Its bytes are those of 62e7c0a, the code the app was started from on 19 Nov 2026.
     import hashlib
     assert hashlib.sha256(schema.MIGRATIONS[12].encode("utf-8")).hexdigest() == SCRIPT_12_AT_62E7C0A

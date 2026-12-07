@@ -44,6 +44,7 @@ def consultation_rows(p, patient_id: int) -> list[dict]:
         state = consultation_state(row, p.notes.approval(cid) is not None, refused)
         when = datetime.fromisoformat(row["started_at"])
         found.append({"id": cid, "when": f"{words.plain_date(when)} {when:%H:%M}", "state": words.STATE_WORDS[state],
+                      "standin": bool(row["standin"]),      # the stand-in's mark (ruling 36)
                       "final": row["state"] == "final"})    # the view of 8c is read after the consultation (ruling 28)
     return found
 

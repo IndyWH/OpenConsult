@@ -395,6 +395,7 @@ def resume(p, row: dict) -> Consultation:
     c.doctor_speaker = row["doctor_speaker"]
     c.speech = type(c.speech)("stopped")
     c.speakers_given = int(row["speakers_given"])
+    c.standin = bool(row["standin"])
     if c.doctor_speaker is not None:
         c.answer_event.set()
     p.running[row["id"]] = c

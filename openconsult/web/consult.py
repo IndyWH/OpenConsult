@@ -331,7 +331,8 @@ async def start(request: Request, patient_id: int, user=Depends(guards.logged_in
         return refuse(request, "start.html", "start", words.TICK_BOTH, **context)
     # The switch's setting is stored with the consultation (ruling 3): on, off, or none where no switch was offered.
     shown = (fields.get("earlier_notes") == "yes") if context["switch"] else None
-    consultation = begin(p, patient, minutes, shown, [row["id"] for row in context["earlier"]])
+    consultation = begin(p, patient, minutes, shown, [row["id"] for row in context["earlier"]],
+                         standin=fields.get("standin") == "yes")
     # The test of a connection made for this Start is a call to a model: its rows belong to the consultation it began.
     for tested in (context["tests"] or {}).values():
         if tested is not None:
@@ -340,7 +341,8 @@ async def start(request: Request, patient_id: int, user=Depends(guards.logged_in
     raise Redirect(f"/consultations/{consultation.id}")
 
 
-def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, earlier_notes: list[int] | None = None) -> Consultation:
+def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, earlier_notes: list[int] | None = None,
+          standin: bool = False) -> Consultation:
     """The path is read here, once, and written on the consultation's row:
     the consultation holds it to its end, whatever the settings become
     (7.3). Its language model door and its speech door are those of that
@@ -355,7 +357,7 @@ def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, ear
                                 # The checksum of the statement of its own path, which may stand under a wider tick (ruling 48).
                                 statement_sha256=statement_for(path).sha256 if path.holds_cloud else None,
                                 # The two thresholds of the gate, read here once like the path (7.3).
-                                fewest_words=p.stored.fewest_words, low_score=p.stored.low_score)
+                                fewest_words=p.stored.fewest_words, low_score=p.stored.low_score, standin=standin)
     started_at = p.clock()
     # The block of 15.11 ruling 5 goes to the two calls of every pass while the switch is on (8.4); off or none sends nothing.
     block = background.block_for(p.notes, patient.id, started_at, cid) if earlier_notes_shown else None
@@ -363,6 +365,7 @@ def begin(p, patient, minutes: int, earlier_notes_shown: bool | None = None, ear
                                 p.settings.data_folder, p.clock, on_stop=p.finaliser, notes=p.notes, converter=p.converter,
                                 background=block, guidelines=p.guidelines, whole=p.whole)
     consultation.on_final = _on_final(p)
+    consultation.standin = standin
     consultation.machine_case = p.machine.case      # so the live page can say when speech runs on the processor (ruling 35)
     # Alba's voice and the sound checks as they stand at Start, held to the end like the path (7.3; 15.15, rulings 6
     # and 23): the newest check decides until the page names its speaker and microphone, then the newest for those two.

@@ -5,7 +5,7 @@ one, so an existing data folder is brought forward step by step.
 Each stage makes only the tables it uses (spec 15.6).
 """
 
-VERSION = 15
+VERSION = 16
 
 MIGRATIONS = {
     1: """
@@ -766,5 +766,9 @@ CREATE TABLE alba_check (
 );
 ALTER TABLE consultation ADD COLUMN alba_voice INTEGER;
 ALTER TABLE consultation ADD COLUMN alba_check_id INTEGER;
+""",
+    # 11b: the mark of a consultation whose patient was the stand-in, a test voice (15.15, ruling 36). Every older row 0.
+    16: """
+ALTER TABLE consultation ADD COLUMN standin INTEGER NOT NULL DEFAULT 0;
 """,
 }

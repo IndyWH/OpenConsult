@@ -8,6 +8,7 @@
     <p class="large"><span class="name">{{ patient.name }}</span><br>{{ born }}, {{ age }}<br>{{ sex }}</p>
     <label class="tick"><input type="checkbox" name="right_patient" value="yes">{{ words.TICK_RIGHT_PATIENT }}</label>
     <label class="tick"><input type="checkbox" name="acted" value="yes">{{ words.TICK_ACTED }}</label>
+    <label class="tick"><input type="checkbox" name="standin" value="yes" id="standin">{{ words.TICK_STANDIN }}</label>
     {% if switch %}
     <div class="earlier" id="earlier-notes">
       <h3 class="mark">{{ words.EARLIER_NOTES }}</h3>
