@@ -42,8 +42,36 @@ def worker_command(folder: Path, voice: Path) -> list[str]:
 
 
 def player_command(rate: int, which: Callable = shutil.which) -> list[str] | None:
+    # --raw: the sound comes with no header; without it pw-play looks for a file's header in it and ends at once.
     found = which(PLAYER)
-    return None if found is None else [found, "--rate", str(rate), "--channels", "1", "--format", "s16", "-"]
+    return None if found is None else [found, "--raw", "--rate", str(rate), "--channels", "1", "--format", "s16", "-"]
+
+
+TRY_S = 0.1        # the moment of silence the player is given at the start
+TRY_WAIT_S = 3.0   # a player that takes it ends in well under this
+
+
+def try_player(command: list[str], popen: Callable = subprocess.Popen, rate: int = 24000) -> bool:
+    """Once, at the start: a moment of silence into the player. False when it does not take it (it ends with an error,
+    or its input is closed under it). A player still running after the wait has taken it (one linked to no speaker
+    never ends); it is stopped."""
+    try:
+        player = popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    try:
+        player.stdin.write(bytes(2 * int(rate * TRY_S)))
+        player.stdin.close()
+    except OSError:
+        player.kill()
+        player.wait()
+        return False
+    try:
+        return player.wait(timeout=TRY_WAIT_S) == 0
+    except subprocess.TimeoutExpired:
+        player.kill()
+        player.wait()
+        return True
 
 
 class Voice:

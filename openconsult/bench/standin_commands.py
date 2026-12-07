@@ -14,7 +14,7 @@ from typing import Callable
 
 from openconsult.bench.standin import install, session, words
 from openconsult.bench.standin.tool import CAST, Record, Standin, choose_voice, find
-from openconsult.bench.standin.voice import Voice, player_command
+from openconsult.bench.standin.voice import Voice, player_command, try_player
 from openconsult.teaching import bank
 
 KINDS = ("vllm", "ollama")          # the engines of this computer alone: the stand-in calls no service
@@ -26,9 +26,13 @@ def cmd_standin_install(args, say: Callable | None = None) -> int:
 
 
 def _checks(args, say: Callable):
-    """What must hold before a password is asked: the player, the program, the record's folder, the case and the voice."""
+    """What must hold before a password is asked: the player, and that it takes a moment of silence; the program,
+    the record's folder, the case and the voice."""
     if player_command(24000) is None:
         say(words.NO_PLAYER)
+        return 5
+    if not try_player(player_command(24000)):          # once, at the start: so a silent player never reaches a room
+        say(words.PLAYER_REFUSED)
         return 5
     if not install.installed(Path(args.program)):
         say(words.NOT_BUILT)

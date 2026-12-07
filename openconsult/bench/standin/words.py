@@ -32,6 +32,9 @@ NO_REPLY = "No reply came ({reason}). I say nothing and wait for the next line."
 ENDED = "Consultation {n} has stopped. Ending."
 STOPPED = "Stopped."
 NO_PLAYER = "pw-play is not on this computer, so I cannot speak."
+# Mail 10 of run 11b, a draft: the player did not take a moment of silence at the start.
+PLAYER_REFUSED = ("pw-play did not take a moment of silence, so nobody would hear me. "
+                  "I end here, before signing in.")
 NOT_BUILT = "The voice program is not built: run openconsult-bench standin-install --folder DIR"
 # The run's own drafts, for what the plan did not name (the plan review's points 7a and 9a).
 PASSWORD_NO_TERMINAL = "No terminal: I read the password from one line of my input, once."

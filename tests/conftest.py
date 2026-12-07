@@ -125,6 +125,10 @@ def r18_guard(tmp_path, guard_patcher):
         monkeypatch.setattr(keyring, name, refuse_real_store)
     # A test that starts a fresh Python is outside those guards: the package's own switch for no store goes with it.
     monkeypatch.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")
+    # And the stand-in's start try never runs a real player (run 11b, mail 10): it is taken, with nothing run. A test of
+    # a refusing player passes its own.
+    from openconsult.bench import standin_commands
+    monkeypatch.setattr(standin_commands, "try_player", lambda command: True)
 
 
 @pytest.fixture(autouse=True)

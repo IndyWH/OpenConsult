@@ -232,6 +232,23 @@ class MadeApp:
         return MadeSocket([state([], live="stopping")]), state([], live="live", standin=True)
 
 
+def test_mail_10_a_player_that_does_not_take_the_silence_ends_the_tool_before_any_sign_in(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(standin_commands.install.paths, "default_data_folder", lambda: tmp_path / "app-data")
+    monkeypatch.setattr(standin_commands.install, "installed", lambda folder: True)
+    monkeypatch.setattr(standin_commands, "player_command", lambda rate: ["/made/pw-play", "--raw"])
+    tried = []
+    monkeypatch.setattr(standin_commands, "try_player", lambda command: tried.append(command) or False)
+    argv = ["standin", "--app", "http://127.0.0.1:8765", "--case", "4", "--voices", str(tmp_path / "voices"), "--program",
+            str(tmp_path / "program"), "--record", str(tmp_path / "record"), "--kind", "vllm", "--engine", "http://127.0.0.1:8172"]
+    parser = cli.argparse.ArgumentParser()
+    standin_commands.add_standin_commands(parser.add_subparsers())
+    asked = []
+    code = standin_commands.cmd_standin(parser.parse_args(argv), say=print, read_password=lambda address: asked.append(1) or "x",
+                                        make_app=lambda address: pytest.fail("no app is reached when the player refuses"))
+    assert code == 5 and tried == [["/made/pw-play", "--raw"]] and not asked
+    assert words.PLAYER_REFUSED in capsys.readouterr().out
+
+
 def test_ruling_40_the_password_stands_in_no_argv_environment_file_record_or_output(tmp_path, monkeypatch, capsys):
     program = tmp_path / "program"
     monkeypatch.setattr(standin_commands.install.paths, "default_data_folder", lambda: tmp_path / "app-data")

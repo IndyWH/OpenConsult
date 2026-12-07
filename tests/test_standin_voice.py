@@ -10,6 +10,7 @@ files and made modules: nothing is fetched and no voice speaks."""
 import hashlib
 import importlib.util
 import json
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -142,6 +143,50 @@ def test_ruling_34_the_worker_s_config_names_the_two_local_files_and_no_hub_path
 def test_a_voice_is_a_saved_voice_file_and_the_player_is_pw_play_at_the_default_speaker(tmp_path):
     command = standin_voice.worker_command(tmp_path, tmp_path / "A.safetensors")
     assert command[1] == str(WORKER) and command[-2:] == ["--voice", str(tmp_path / "A.safetensors")]
+    # Restated by mail 10 of run 11b. It was: ["/made/pw-play", "--rate", "24000", "--channels", "1", "--format", "s16", "-"],
+    # which pw-play refused in the room (it looks for a file's header in sound that has none, and ends).
     assert standin_voice.player_command(24000, lambda name: f"/made/{name}") == [
-        "/made/pw-play", "--rate", "24000", "--channels", "1", "--format", "s16", "-"]     # no volume, no target: the default
+        "/made/pw-play", "--raw", "--rate", "24000", "--channels", "1", "--format", "s16", "-"]   # no volume, no target: the default
     assert standin_voice.player_command(24000, lambda name: None) is None
+
+
+class MadePlayer:
+    """A made player: its exit, or a closed input, or one that never ends (linked to no speaker)."""
+
+    def __init__(self, exit_code=0, closed=False, never_ends=False):
+        self.exit_code, self.never_ends, self.killed, self.got = exit_code, never_ends, False, b""
+        player = self
+
+        class Input:
+            def write(self, data):
+                if closed:
+                    raise BrokenPipeError(32, "Broken pipe")
+                player.got += data
+
+            def close(self):
+                pass
+
+        self.stdin = Input()
+
+    def wait(self, timeout=None):
+        if self.never_ends and not self.killed:
+            raise subprocess.TimeoutExpired("pw-play", timeout)
+        return self.exit_code
+
+    def kill(self):
+        self.killed = True
+
+
+def test_mail_10_the_player_is_tried_once_with_a_moment_of_silence_and_refuses_or_takes_it():
+    command = ["/made/pw-play", "--raw", "-"]
+    made = MadePlayer(exit_code=0)
+    assert standin_voice.try_player(command, popen=lambda c, **kw: made) is True
+    assert made.got == bytes(2 * int(24000 * standin_voice.TRY_S)) and not any(made.got)        # silence, and only that
+    assert standin_voice.try_player(command, popen=lambda c, **kw: MadePlayer(exit_code=1)) is False   # as in the room
+    assert standin_voice.try_player(command, popen=lambda c, **kw: MadePlayer(closed=True)) is False
+    never = MadePlayer(never_ends=True)
+    assert standin_voice.try_player(command, popen=lambda c, **kw: never) is True and never.killed  # linked to no speaker
+
+    def gone(c, **kw):
+        raise FileNotFoundError(c[0])
+    assert standin_voice.try_player(command, popen=gone) is False
