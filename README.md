@@ -192,7 +192,7 @@ This branch is where OpenConsult v2.0 is being built.
   retention time the doctor sets, default 90 days; one Delete removes a
   consultation's recording, transcript and note and leaves an audit line
   of counts. The background to the model was measured before it was kept,
-  on two made follow-up cases with the marks set first. Alba and the teaching mode come later. Underneath: one user and a
+  on two made follow-up cases with the marks set first. Teaching mode, typed: a learner works through a case with a virtual patient, played by the language model from a scenario fixed beforehand, asks for examination findings, answers three questions and gets feedback matched against the scenario. Alba, a computer voice, asks the patient a question that the doctor taps on the live page, after telling the patient that she is a computer voice; her words never enter the transcript or the note. Alba's auto mode, her face and spoken teaching come later. Underneath: one user and a
   login, This machine, the language model engine chosen once at start
   (vLLM first on Linux with a suitable graphics card, Ollama otherwise)
   with the two calls of a pass sent together, the room on the card read
