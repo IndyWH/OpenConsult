@@ -1,0 +1,469 @@
+{
+ "note": "The cast of the stand-in patient (spec 15.15, rulings 2, 3, 34, 36 and 37): each voice by its made name, its label as the set's list or the owner's ear gave it, its source and its licence. The saved voice files are private and in no commit (ruling 38). OpenConsult is a research and education prototype, never for real patients.",
+ "voices": [
+  {
+   "name": "A",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 English, Southern England",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p225, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "B",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 English, Manchester",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p236, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "C",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 Scottish, West Lothian",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p264, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "D",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 Irish, Dublin",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p288, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "E",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 Welsh, Cardiff",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p253, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "F",
+   "sex": "F",
+   "older": false,
+   "label": "F 33 American, San Francisco",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p294, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "G",
+   "sex": "M",
+   "older": false,
+   "label": "M 38 English, Cumbria",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p227, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "H",
+   "sex": "M",
+   "older": false,
+   "label": "M 23 English, Southern England",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p232, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "J",
+   "sex": "M",
+   "older": false,
+   "label": "M 24 English, Birmingham",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p256, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "K",
+   "sex": "M",
+   "older": false,
+   "label": "M 29 Scottish, Edinburgh",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p281, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "L",
+   "sex": "M",
+   "older": false,
+   "label": "M 23 Northern Irish, Belfast",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p292, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "M",
+   "sex": "M",
+   "older": false,
+   "label": "M 21 American, Iowa",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p311, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "N",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 Indian",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p248, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "P",
+   "sex": "M",
+   "older": false,
+   "label": "M 26 Indian",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p251, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "Q",
+   "sex": "F",
+   "older": false,
+   "label": "F 25 accent \"Unknown\", region France",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p280, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "V01",
+   "sex": "F",
+   "older": true,
+   "label": "older woman (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V02",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V04",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V05",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V06",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V07",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V08",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V09",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V10",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V11",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V12",
+   "sex": "F",
+   "older": false,
+   "label": "not older, heard as a woman (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V13",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V14",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V16",
+   "sex": "F",
+   "older": true,
+   "label": "older woman (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V17",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V18",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V19",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V20",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V21",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V22",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V23",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V24",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V25",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V26",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V27",
+   "sex": "M",
+   "older": false,
+   "label": "not older, heard as a man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V28",
+   "sex": "F",
+   "older": true,
+   "label": "older woman (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V29",
+   "sex": "F",
+   "older": true,
+   "label": "older woman (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "V30",
+   "sex": "M",
+   "older": true,
+   "label": "older man (the owner's ear)",
+   "source": "Unmute Voice Donation Project (Kyutai, 2025), clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "R01",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 English, Stockton-on-tees",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p230, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R02",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 English, Staffordshire",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p233, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R03",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 English, SW England",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p239, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R04",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 English, SE England",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p250, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R05",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 English, Yorkshire",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p267, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R06",
+   "sex": "F",
+   "older": false,
+   "label": "F 20 English, Newcastle",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p269, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R07",
+   "sex": "F",
+   "older": false,
+   "label": "F 24 English, Oxford",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p276, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R08",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 Scottish, West Dumfries",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p234, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R09",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 Scottish, Aberdeen",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p249, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R10",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 Scottish, Edinburgh",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p262, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R11",
+   "sex": "F",
+   "older": false,
+   "label": "F 23 Scottish, Ross",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p265, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R12",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 NorthernIrish, Belfast",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p238, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R13",
+   "sex": "F",
+   "older": false,
+   "label": "F 21 NorthernIrish, Derry",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p351, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R14",
+   "sex": "F",
+   "older": false,
+   "label": "F 22 Irish, Athlone",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p266, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "name": "R15",
+   "sex": "F",
+   "older": false,
+   "label": "F 24 Irish, Cork",
+   "source": "CSTR VCTK Corpus 0.92 (University of Edinburgh), speaker p283, clip from kyutai/tts-voices at 323332d3",
+   "licence": "CC BY 4.0"
+  }
+ ]
+}

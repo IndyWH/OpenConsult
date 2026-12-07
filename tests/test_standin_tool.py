@@ -175,6 +175,20 @@ def test_the_draft_rule_takes_the_first_voice_whose_label_fits_the_patient():
     assert tool.choose_voice(cast[1:], {"sex": "male", "age": 40})[0] is None
 
 
+def test_ruling_36_the_cast_file_names_made_voices_with_source_and_licence_and_never_V03_V15_or_a_clip():
+    text = tool.CAST.read_text(encoding="utf-8")
+    cast = json.loads(text)["voices"]
+    names = [v["name"] for v in cast]
+    assert len(names) == len(set(names)) == 58 and not {"V03", "V15"} & set(names)
+    assert ".wav" not in text and "safetensors" not in text
+    for voice in cast:
+        assert voice["sex"] in ("F", "M") and voice["older"] in (True, False) and voice["source"]
+        assert voice["licence"] in ("CC BY 4.0", "CC0 1.0")
+    # The patient of the trial's case: a woman of 71.
+    assert tool.choose_voice(cast, bank.read_bank().cases[3].scenario["patient"]) == (
+        "V01", words.VOICE_WHY_FITS.format(sex="female", older="older"))
+
+
 # ------------------------------------------------------------ the password
 
 MADE_PASSWORD = "made-password-of-a-made-user-7"

@@ -44,7 +44,7 @@ def _checks(args, say: Callable):
     scenario = cases[args.case - 1].scenario
     name = args.voice
     if name is None:
-        name, why = choose_voice(json.loads(CAST.read_text(encoding="utf-8")), scenario.get("patient") or {})
+        name, why = choose_voice(json.loads(CAST.read_text(encoding="utf-8"))["voices"], scenario.get("patient") or {})
         if name is None:
             say(why)
             return 3
