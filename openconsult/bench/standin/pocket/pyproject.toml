@@ -1,0 +1,31 @@
+# The environment of the stand-in's voice (spec 15.15, ruling 36; the
+# details of run 11b): Pocket TTS as a program of its own, never folded
+# into the app's code, and a tool of the bench, never of the app. Not a
+# package: only its locked libraries are installed, into a folder the
+# bench is given, by openconsult-bench standin-install. torch comes from
+# PyTorch's own index of processor wheels: the voice never runs on the
+# graphics card, which the app's models hold, and the card's libraries
+# would add gigabytes for nothing. The open weights without voice
+# cloning are fetched by the install at pinned revisions; the gated
+# weights are never fetched, read or asked for.
+[project]
+name = "openconsult-bench-standin-voice"
+version = "2.0.0.dev0"
+description = "The libraries of the stand-in's voice worker, a tool of OpenConsult's bench. A research and education prototype, never for real patients."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pocket-tts==4.0.1",
+    "torch==2.15.0",
+    "pyyaml>=6",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
