@@ -59,6 +59,22 @@ def key_of(text: str) -> str:
     return " ".join(normalise(text))
 
 
+# Rule A2 of gate 2, the owner's ruling of 19:48 UTC on 7 Dec 2026 (run 11b): two questions are the same question asked
+# again when, leaving out these words, they hold exactly the same words in any order. The 63 small words of the gate, and
+# seven more. None is a word of negation, side, time, number or a part of the body.
+SAME_LEAVES_OUT = frozenset("""a an the you your yours i me my we our us it its this that these those there is are was
+were be been being am do does did have has had any anything anyone anybody of to in on at for with about from by into
+and or as so can could would will should may might feel felt get got
+experience experienced experiencing notice noticed noticing known""".split())
+
+
+def asked_key(text: str) -> str:
+    """The key of the asked set alone (rule A2): its other words, each once, in order of the alphabet. A question of
+    small words alone keeps its own exact key, so it is the same only as itself."""
+    left = sorted({w for w in normalise(text) if w not in SAME_LEAVES_OUT})
+    return "A2 " + " ".join(left) if left else "exact " + key_of(text)
+
+
 class Speaking:
     def __init__(self, consultation, voice, said: Said, voice_on: bool, check: dict | None, check_for=None):
         self.c = consultation
@@ -74,7 +90,7 @@ class Speaking:
         self.rows = rows                       # her rows as they stand, for the transcript panel
         self.span_n = max((r["span"] for r in rows), default=0)
         self.told = any(r["told"] == 1 for r in rows)
-        self.asked = {key_of(r["words"]) for r in rows if r["kind"] == QUESTION and r["how"] == ENDED}
+        self.asked = {asked_key(r["words"]) for r in rows if r["kind"] == QUESTION and r["how"] == ENDED}
         self._ask_lock = threading.Lock()
 
     # ------------------------------------------------------------ state
@@ -110,7 +126,7 @@ class Speaking:
     def state(self) -> dict:
         panel = self.c.passes.panel
         names = [d.get("condition") for d in panel.differentials if isinstance(d, dict)]
-        questions = [{"fit": fit_to_speak(q, names).ok, "asked": key_of(q) in self.asked if isinstance(q, str) else False}
+        questions = [{"fit": fit_to_speak(q, names).ok, "asked": asked_key(q) in self.asked if isinstance(q, str) else False}
                      for q in panel.questions]
         speaking = None
         if self.open is not None:
@@ -195,7 +211,7 @@ class Speaking:
         verdict = fit_to_speak(question, names)
         if not verdict.ok:
             return self._refuse(f"not_fit {verdict.reason}", words.TAP_NOT_FIT)
-        if key_of(question) in self.asked:
+        if asked_key(question) in self.asked:
             return self._refuse("asked_already", words.TAP_ASKED)
         return pass_n, place, question
 
@@ -255,7 +271,7 @@ class Speaking:
         self.rows = self.said.of(self.c.id)
         for row in self.rows:
             if row["span"] == span.n and row["kind"] == QUESTION and row["how"] == ENDED:
-                self.asked.add(key_of(row["words"]))
+                self.asked.add(asked_key(row["words"]))
         self.c.audit.record("alba.ended", f"consultation {self.c.id}: span {span.n}, {how}")
         self.c.end_speaking(held)
         self.c._changed()
