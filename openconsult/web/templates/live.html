@@ -9,7 +9,7 @@
 
 <div class="fixed-zone">
   <div class="who"><b>{{ patient.name }}</b> <span class="clock" id="clock" data-started="{{ state.started_at }}" data-intended="{{ state.intended_minutes }}"></span></div>
-  {% if state.standin %}<p class="mark" id="standin-line">{{ words.STANDIN_LINE }}</p>{% endif %}
+  {% if state.standin %}<p class="mark" id="standin-line">{{ words.STANDIN_LINE_LIVE }}</p>{% endif %}
   {% if mark %}{{ cloud_mark(mark) }}{% endif %}
   <div id="acknowledge"></div>
   <form method="post" action="/consultations/{{ consultation.id }}/stop" id="stop-form">

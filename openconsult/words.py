@@ -154,7 +154,8 @@ TICK_RIGHT_PATIENT = "This is the right patient."
 TICK_ACTED = "This consultation is acted. Nobody in it is a real patient."
 # The stand-in's mark (15.15, ruling 36), drafts the owner sees on screen.
 TICK_STANDIN = "The patient is the stand-in, a test voice."
-STANDIN_LINE = "The patient in this consultation was the stand-in, a test voice."
+STANDIN_LINE = "The patient in this consultation was the stand-in, a test voice."       # the review page, after
+STANDIN_LINE_LIVE = "The patient in this consultation is the stand-in, a test voice."   # the live page, while it runs (mail 3)
 STANDIN_IN_LIST = " (the stand-in)"
 FIELD_INTENDED = "Intended time"
 MINUTES = "{minutes} minutes"

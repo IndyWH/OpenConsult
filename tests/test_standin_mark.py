@@ -41,7 +41,8 @@ def test_ruling_36_the_tick_is_stored_carried_in_the_state_and_shown_on_the_live
     app, client = _started(tmp_path, clock, machine, standin=True)
     assert app.state.parts.consultations.get(1)["standin"] == 1
     assert app.state.parts.running[1].page_state()["standin"] is True
-    assert f'id="standin-line">{words.STANDIN_LINE}' in client.get("/consultations/1").text
+    live = client.get("/consultations/1").text
+    assert f'id="standin-line">{words.STANDIN_LINE_LIVE}' in live and words.STANDIN_LINE not in live   # is, while it runs
     listed = client.get("/patients/1").text
     assert words.STANDIN_IN_LIST in listed
 
@@ -61,4 +62,5 @@ def test_ruling_36_the_review_page_says_it_at_the_top(tmp_path, clock, machine):
     assert "standin-line" not in page
     app.state.parts.consultations._db.execute("UPDATE consultation SET standin = 1 WHERE id = 1")
     page = client.get("/consultations/1").text
-    assert page.index(f'id="standin-line">{words.STANDIN_LINE}') < page.index('id="ran-with"')
+    assert page.index(f'id="standin-line">{words.STANDIN_LINE}') < page.index('id="ran-with"')   # was, after
+    assert words.STANDIN_LINE_LIVE not in page
