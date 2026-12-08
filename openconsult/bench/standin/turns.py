@@ -14,7 +14,11 @@ nothing on the page has changed for QUIET_S; Alba's question once her
 silence has ended and AFTER_ALBA_S more; never her telling, and never a
 question she was stopped in. While he speaks the page changes about once
 a second, so a quiet alone is met in mid-line; the partial empties only
-when his last words are final (run 11b, gate 3)."""
+when his last words are final (run 11b, gate 3). From the moment the page
+says she is speaking until her silence has ended and AFTER_ALBA_S more,
+it begins no answer at all (ruling 39): a line of his made final then
+goes with her question, in the order they stand on the page, as one turn;
+when her question was stopped, his lines wait for his own rule."""
 
 from __future__ import annotations
 
@@ -42,6 +46,7 @@ class Turn:
     """What it answers: the doctor's lines (numbers and words) and Alba's question, in order."""
     lines: list[int] = field(default_factory=list)
     texts: list[str] = field(default_factory=list)
+    starts: list[float] = field(default_factory=list)    # each text's place on the page, in the recording's seconds
     alba: bool = False
     last_final_at: float | None = None
 
@@ -110,6 +115,7 @@ class Ears:
                 continue
             self.pending.lines.append(n)
             self.pending.texts.append(line.get("text") or "")
+            self.pending.starts.append(float(line.get("start") or 0.0))
             self.pending.last_final_at = now
         if transcript.get("partial") != self.partial:
             self.partial = transcript.get("partial")
@@ -136,16 +142,20 @@ class Ears:
     # ------------------------------------------------------------- answering
 
     def due(self, now: float, speaking: bool) -> Turn | None:
-        """The turn to answer now, or None. Never while its own voice speaks."""
-        if speaking:
+        """The turn to answer now, or None. Never while its own voice speaks, nor while she speaks and the margin
+        after her silence."""
+        if speaking or self.alba_quiet_since is None or now - self.alba_quiet_since < self.after_alba_s:
             return None
-        if self.alba_waiting and self.alba_quiet_since is not None and now - self.alba_quiet_since >= self.after_alba_s:
-            for entry in self.alba_waiting:
-                self.pending.texts.append(entry.get("words") or "")
+        if self.alba_waiting:
+            # His lines made final while she spoke go with her question, one turn, in the order they stand on the page.
+            placed = list(zip(self.pending.starts, self.pending.texts))
+            placed += [(float(entry.get("began_s") or 0.0), entry.get("words") or "") for entry in self.alba_waiting]
+            placed.sort(key=lambda item: item[0])
+            self.pending.starts, self.pending.texts = [s for s, _ in placed], [t for _, t in placed]
             self.pending.alba, self.alba_waiting = True, []
             return self._take()
         if self.pending.lines and not self.partial and self.last_change is not None \
-                and now - self.last_change >= self.quiet_s and not self.alba_waiting:
+                and now - self.last_change >= self.quiet_s:
             return self._take()
         return None
 

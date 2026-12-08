@@ -153,6 +153,85 @@ def test_ruling_39_her_question_is_answered_after_her_silence_and_the_margin_nev
     assert ears.due(45.0, speaking=False) is None
 
 
+TELLING = "Hello. I am Alba, a computer voice. Your doctor has asked me to ask you a question."
+QUESTION = "Do you have jaw pain when chewing?"
+HIS = "Any trouble with your eyes?"
+
+
+def her_span(question_mark=None, question_at=12.0):
+    """Her span 1 as the page states it: the telling, then the question (or the question stopped)."""
+    return [{**alba_entry(1, 1, alba_words.ALBA_SAID, TELLING), "began_s": 11.0},
+            {**alba_entry(2, 1, alba_words.ALBA_ASKED, QUESTION, mark=question_mark), "began_s": question_at}]
+
+
+def test_mail_14_a_line_of_his_made_final_while_she_speaks_gets_no_answer_of_its_own_and_goes_with_her_question():
+    ears = Ears()
+    his = [line(1, 9.0, 10.5, HIS)]                                        # spoken before the tap, final during her span
+    speaking = {"speaking": {"span": 1}, "said": her_span()}
+    for now in (20.0, 21.0, 22.5, 25.0):                                    # the page empty of his words, quiet for 5 s
+        ears.hear(state(his, partial="", alba=speaking), now=now)
+        assert ears.due(now, speaking=False) is None
+    ears.hear(state(his, partial="", alba={"speaking": None, "said": her_span()}), now=26.0)    # her silence has ended
+    assert ears.due(26.2, speaking=False) is None                                               # the margin
+    turn = ears.due(26.3, speaking=False)
+    assert turn.alba and turn.lines == [1] and turn.texts == [HIS, QUESTION]                     # one turn, as on the page
+    assert ears.due(40.0, speaking=False) is None                                               # and one answer
+
+
+def test_mail_14_his_line_and_her_question_stand_in_the_turn_in_the_order_they_stand_on_the_page():
+    ears = Ears()
+    later = [line(1, 14.0, 15.0, HIS)]                                      # his words begun after her question's place
+    ears.hear(state(later, partial="", alba={"speaking": {"span": 1}, "said": her_span(question_at=12.0)}), now=20.0)
+    ears.hear(state(later, partial="", alba={"speaking": None, "said": her_span(question_at=12.0)}), now=26.0)
+    assert ears.due(26.3, speaking=False).texts == [QUESTION, HIS]
+
+
+def test_mail_14_the_model_is_given_his_line_and_her_question_in_one_answer(tmp_path):
+    door, voice, said = MadeDoor(), MadeVoice(), []
+    moments = iter([20.0, 22.0, 26.0, 26.4, 26.5, 26.6] + [27.0] * 20)
+    standin = tool.Standin(door, voice, bank.read_bank().cases[3].scenario, tool.Record(tmp_path, clock=lambda: 0.0), 4, "A",
+                           said.append, clock=lambda: next(moments))
+    his = [line(1, 9.0, 10.5, HIS)]
+    standin.heard(state(his, partial="", alba={"speaking": {"span": 1}, "said": her_span()}))
+    standin.heard(state(his, partial="", alba={"speaking": {"span": 1}, "said": her_span()}))
+    assert standin.thread is None and door.asked == []                     # nothing begun while she speaks
+    standin.heard(state(his, partial="", alba={"speaking": None, "said": her_span()}))
+    standin.heard(state(his, partial="", alba={"speaking": None, "said": her_span()}))
+    standin.thread.join(5)
+    assert len(door.asked) == 1 and voice.said == [REPLY]
+    message = door.asked[0][1]
+    assert HIS in message and QUESTION in message and message.index(HIS) < message.index(QUESTION) and TELLING not in message
+    answer = [r for r in records(tmp_path) if r["kind"] == "answer"]
+    assert len(answer) == 1 and answer[0]["alba"] is True and answer[0]["lines"] == [1]
+
+
+def test_mail_14_when_her_question_was_stopped_his_lines_wait_for_his_own_rule_once_she_no_longer_speaks():
+    ears = Ears()
+    his = [line(1, 9.0, 10.5, HIS)]
+    ears.hear(state(his, partial="", alba={"speaking": {"span": 1}, "said": her_span(question_mark="stopped")}), now=20.0)
+    assert ears.due(25.0, speaking=False) is None
+    ears.hear(state(his, partial="", alba={"speaking": None, "said": her_span(question_mark="stopped")}), now=26.0)
+    assert ears.due(26.2, speaking=False) is None
+    turn = ears.due(26.3, speaking=False)
+    assert not turn.alba and turn.lines == [1] and turn.texts == [HIS]
+    # and with a word of his still being written, his own rule waits as it always does
+    ears2 = Ears()
+    ears2.hear(state(his, partial="and the", alba={"speaking": {"span": 1}, "said": her_span(question_mark="stopped")}), now=20.0)
+    ears2.hear(state(his, partial="and the", alba={"speaking": None, "said": her_span(question_mark="stopped")}), now=26.0)
+    assert ears2.due(30.0, speaking=False) is None
+
+
+def test_mail_14_her_telling_of_ruling_12_is_still_never_answered():
+    ears = Ears()
+    telling_alone = [{**alba_entry(1, 1, alba_words.ALBA_SAID, TELLING), "began_s": 11.0}]
+    ears.hear(state([], alba={"speaking": {"span": 1}, "said": telling_alone}), now=20.0)
+    ears.hear(state([], alba={"speaking": None, "said": telling_alone}), now=26.0)
+    assert ears.due(26.3, speaking=False) is None and ears.due(60.0, speaking=False) is None
+    ears.hear(state([line(1, 30.0, 31.0, HIS)], partial="", alba={"speaking": None, "said": telling_alone}), now=61.0)
+    turn = ears.due(62.0, speaking=False)
+    assert not turn.alba and TELLING not in turn.texts and turn.texts == [HIS]
+
+
 # ------------------------------------------------------- its answers, made
 
 class MadeDoor:
