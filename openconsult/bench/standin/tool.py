@@ -23,6 +23,7 @@ OLDER_FROM = 60                 # draft: a scenario's age from which the patient
 RECORD = "standin-record.jsonl"
 FIND_EVERY_S = 1.0
 JOB = "teaching_patient"
+OWN_TAIL_S = 0.3                # draft: the room just after its own sound is still its own, to the ear
 
 
 def choose_voice(cast: list[dict], patient: dict) -> tuple[str | None, str]:
@@ -56,10 +57,12 @@ class Standin:
     """One consultation's run: the reader's loop, and the answer in a thread of its own so the reader keeps reading."""
 
     def __init__(self, door, voice, scenario: dict, record: Record, case: int, voice_name: str,
-                 say: Callable = print, clock: Callable[[], float] = time.time, ears: Ears | None = None):
+                 say: Callable = print, clock: Callable[[], float] = time.time, ears: Ears | None = None,
+                 make_ear: Callable | None = None):
         self.door, self.voice, self.scenario, self.record = door, voice, scenario, record
         self.case, self.voice_name, self.say, self.clock = case, voice_name, say, clock
         self.ears = ears or Ears()
+        self.make_ear = make_ear                  # the ear on the room (mail 16), opened in a marked consultation alone
         self.lock = threading.Lock()
         self.speaking = False
         self.answers = 0
@@ -70,21 +73,49 @@ class Standin:
         consultation not marked as the stand-in's, nothing is heard and nothing answered."""
         from websockets.exceptions import ConnectionClosed
         state = first
-        while state.get("state") == "live":
-            if not silent:
-                self.heard(state)
-            try:
-                sock.send(beat)
-                message = json.loads(sock.recv(timeout=beat_s))
-            except TimeoutError:
-                continue                          # the app sends a state only when it has changed
-            except (ConnectionClosed, OSError, ValueError):
-                break
-            if isinstance(message, dict) and message.get("type") == "state":
-                state = message["state"]
-                time.sleep(beat_s / 2)            # a steady beat, not a race, while the state changes fast
+        ear = None if silent else self.open_ear()
+        try:
+            while state.get("state") == "live":
+                if not silent:
+                    self.heard(state)
+                try:
+                    sock.send(beat)
+                    message = json.loads(sock.recv(timeout=beat_s))
+                except TimeoutError:
+                    continue                          # the app sends a state only when it has changed
+                except (ConnectionClosed, OSError, ValueError):
+                    break
+                if isinstance(message, dict) and message.get("type") == "state":
+                    state = message["state"]
+                    time.sleep(beat_s / 2)            # a steady beat, not a race, while the state changes fast
+        finally:
+            if ear is not None:
+                ear.stop()
+                self.ears.room = None
         self.say(words.ENDED.format(n=first.get("id")))
         self.record.write("ended", consultation=first.get("id"))
+
+    def open_ear(self):
+        """The ear, when one is given and the microphone opens; otherwise it says so and waits as before."""
+        if self.make_ear is None:
+            return None
+        ear = self.make_ear(self.counts)
+        if ear.start():
+            self.ears.room = ear
+            self.say(words.EAR_LISTENING)
+            self.record.write("ear", listening=True)
+            return ear
+        self.say(words.EAR_UNOPENED.format(reason=ear.reason))
+        self.record.write("ear", listening=False, reason=ear.reason)
+        return None
+
+    def counts(self, at: float) -> bool:
+        """A voice the ear heard at that moment may be the doctor's: not while it speaks or just after its own sound,
+        not while Alba speaks."""
+        if self.speaking or self.ears.alba_quiet_since is None:
+            return False
+        last = self.ears.spoken[-1] if self.ears.spoken else None
+        return last is None or last.ended is None or at > last.ended + OWN_TAIL_S
 
     def heard(self, state: dict) -> None:
         now = self.clock()

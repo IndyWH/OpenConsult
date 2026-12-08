@@ -18,7 +18,13 @@ when his last words are final (run 11b, gate 3). From the moment the page
 says she is speaking until her silence has ended and AFTER_ALBA_S more,
 it begins no answer at all (ruling 39): a line of his made final then
 goes with her question, in the order they stand on the page, as one turn;
-when her question was stopped, his lines wait for his own rule."""
+when her question was stopped, his lines wait for his own rule.
+
+With its ear on the room (mail 16): once the ear has heard a voice not its
+own since its last answer, the second of the page's quiet gives way to the
+room's quiet for ROOM_QUIET_S; the page must still show none of his words
+being written. With no ear, or an ear that heard nothing of him, it waits
+as above."""
 
 from __future__ import annotations
 
@@ -30,6 +36,7 @@ from openconsult.speech.matching import normalise
 ALLOWANCE_S = 6.0         # draft: a reply's own line may begin this long after its sound ended
 QUIET_S = 1.0             # draft: the wait after the page last changed, with none of his words still being written
 AFTER_ALBA_S = 0.3        # draft: the wait after her silence ends before answering her question
+ROOM_QUIET_S = 0.5        # draft: with the ear, the room quiet this long after a voice not its own
 BEFORE_SOUND_S = 0.5      # a line placed a little before its sound began, by the clock's rounding
 
 
@@ -69,8 +76,12 @@ def words_match(line: list[str], reply: list[str]) -> bool:
 class Ears:
     """Fed the page's state with the wall time it came; says when to answer."""
 
-    def __init__(self, allowance_s: float = ALLOWANCE_S, quiet_s: float = QUIET_S, after_alba_s: float = AFTER_ALBA_S):
+    def __init__(self, allowance_s: float = ALLOWANCE_S, quiet_s: float = QUIET_S, after_alba_s: float = AFTER_ALBA_S,
+                 room_quiet_s: float = ROOM_QUIET_S):
         self.allowance_s, self.quiet_s, self.after_alba_s = allowance_s, quiet_s, after_alba_s
+        self.room_quiet_s = room_quiet_s
+        self.room = None                          # the ear, when it listens: its listening and last_voice_at
+        self.answered_at: float | None = None     # the wall time of its last turn taken
         self.spoken: list[Spoken] = []
         self.seen: set[int] = set()
         self.alba_seen: set[int] = set()
@@ -153,14 +164,21 @@ class Ears:
             placed.sort(key=lambda item: item[0])
             self.pending.starts, self.pending.texts = [s for s, _ in placed], [t for _, t in placed]
             self.pending.alba, self.alba_waiting = True, []
-            return self._take()
-        if self.pending.lines and not self.partial and self.last_change is not None \
-                and now - self.last_change >= self.quiet_s:
-            return self._take()
+            return self._take(now)
+        if self.pending.lines and not self.partial and self._quiet(now):
+            return self._take(now)
         return None
 
-    def _take(self) -> Turn:
+    def _quiet(self, now: float) -> bool:
+        room = self.room
+        if room is not None and room.listening and room.last_voice_at is not None \
+                and (self.answered_at is None or room.last_voice_at > self.answered_at):
+            return now - room.last_voice_at >= self.room_quiet_s
+        return self.last_change is not None and now - self.last_change >= self.quiet_s
+
+    def _take(self, now: float | None = None) -> Turn:
         turn, self.pending = self.pending, Turn()
+        self.answered_at = now
         return turn
 
     def spoke(self, reply: str, began: float) -> Spoken:

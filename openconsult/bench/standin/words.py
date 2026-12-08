@@ -36,6 +36,11 @@ NO_PLAYER = "pw-play is not on this computer, so I cannot speak."
 PLAYER_REFUSED = ("pw-play did not take a moment of silence, so nobody would hear me. "
                   "I end here, before signing in.")
 NOT_BUILT = "The voice program is not built: run openconsult-bench standin-install --folder DIR"
+# Mail 16 of run 11b, drafts: the ear on the room.
+EAR_LISTENING = ("I listen to the room's level on the default microphone, to hear when the doctor has stopped. "
+                 "I keep nothing: no sound and no words, only the level of the moment.")
+EAR_UNOPENED = ("The default microphone could not be opened ({reason}). I wait as before: one second after none of "
+                "the doctor's words is still being written.")
 # The run's own drafts, for what the plan did not name (the plan review's points 7a and 9a).
 PASSWORD_NO_TERMINAL = "No terminal: I read the password from one line of my input, once."
 VOICE_CHOSEN = "No voice was named, so I take {voice}: {why}."

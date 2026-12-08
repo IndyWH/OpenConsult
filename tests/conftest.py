@@ -129,6 +129,10 @@ def r18_guard(tmp_path, guard_patcher):
     # a refusing player passes its own.
     from openconsult.bench import standin_commands
     monkeypatch.setattr(standin_commands, "try_player", lambda command: True)
+    # And the stand-in's ear never opens the real microphone (run 11b, mail 16): its recorder is a made path that
+    # cannot run, so it is not opened and the stand-in says so. A test of the ear passes its own.
+    from openconsult.bench.standin import ear
+    monkeypatch.setattr(ear, "RECORDER", (str(tmp_path / "no-microphone-in-the-suite"),))
 
 
 @pytest.fixture(autouse=True)

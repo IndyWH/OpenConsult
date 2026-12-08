@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 from openconsult.bench.standin import install, session, words
+from openconsult.bench.standin.ear import Ear
 from openconsult.bench.standin.tool import CAST, Record, Standin, choose_voice, find
 from openconsult.bench.standin.voice import Voice, player_command, try_player
 from openconsult.teaching import bank
@@ -61,7 +62,8 @@ def _checks(args, say: Callable):
 
 
 def cmd_standin(args, say: Callable | None = None, read_password: Callable = session.read_password,
-                make_voice: Callable = Voice, make_app: Callable = session.App, open_door: Callable | None = None) -> int:
+                make_voice: Callable = Voice, make_app: Callable = session.App, open_door: Callable | None = None,
+                make_ear: Callable = Ear) -> int:
     from openconsult.bench import cli
     say = say or cli.say
     say(words.PROTOTYPE)
@@ -101,8 +103,8 @@ def cmd_standin(args, say: Callable | None = None, read_password: Callable = ses
         n, sock, first = found
         marked = bool(first.get("standin"))
         say(words.PLAYING.format(n=n, case=args.case, voice=name) if marked else words.NOT_MARKED.format(n=n))
-        Standin(door, voice, scenario, record, args.case, name, say).follow(sock, first, session.BEAT_S, session.BEAT,
-                                                                             silent=not marked)
+        Standin(door, voice, scenario, record, args.case, name, say, make_ear=make_ear).follow(
+            sock, first, session.BEAT_S, session.BEAT, silent=not marked)
         return 0
     except KeyboardInterrupt:
         voice.hush()
