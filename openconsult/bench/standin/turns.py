@@ -24,7 +24,10 @@ With its ear on the room (mail 16): once the ear has heard a voice not its
 own since its last answer, the second of the page's quiet gives way to the
 room's quiet for ROOM_QUIET_S; the page must still show none of his words
 being written. With no ear, or an ear that heard nothing of him, it waits
-as above."""
+as above.
+
+Lines that hold no word, a mark alone, make no turn (mail 19): they wait
+for a line of his with words, and go with it."""
 
 from __future__ import annotations
 
@@ -165,9 +168,13 @@ class Ears:
             self.pending.starts, self.pending.texts = [s for s, _ in placed], [t for _, t in placed]
             self.pending.alba, self.alba_waiting = True, []
             return self._take(now)
-        if self.pending.lines and not self.partial and self._quiet(now):
+        if self.pending.lines and self._holds_a_word() and not self.partial and self._quiet(now):
             return self._take(now)
         return None
+
+    def _holds_a_word(self) -> bool:
+        # A line of a mark alone is never a turn of his, whoever spoke it: it waits, and goes with his next line.
+        return any(normalise(text) for text in self.pending.texts)
 
     def _quiet(self, now: float) -> bool:
         room = self.room
