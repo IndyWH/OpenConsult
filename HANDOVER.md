@@ -4,6 +4,97 @@ The record for OpenConsult v2: decisions and measurements, newest first.
 It stays under 500 lines. Older entries move to HANDOVER_ARCHIVE.md.
 The spec is V2_SPEC.md. The record for v1 is the HANDOVER.md on the main branch.
 
+## 2026-12-08. Run 11b: the stand-in patient, a test voice that answers out loud; five mends of run 11a; the answer after her first question measured
+
+Run from 6 to 8 Dec 2026 by the mailbox on Opus 5.5, twenty mails. Mail 1
+(the owner's okay at 07:40 UTC on 7 Dec): Approved. Go. Mails 7 to 9 and
+11 to 19: the trials through the air and the mends they asked, each on
+the owner's word. The spec is 7c24474 (sha256 4e186842...), the stage
+prompt a442b34 (stage-prompts/STAGE_11B.md). The private report is
+STAGE11B_REPORT.md in the log folder. Twenty-three commits, none pushed.
+The suite: 1787 passed, none skipped (1704 at the start). OpenConsult is
+a research and education prototype, not a medical device; every
+consultation is acted or scripted, and every voice in the trials is
+made. AWAITING THE OWNER'S ROOM CHECK: one sitting, one acted
+consultation, with the stand-in.
+
+For the patient. Nothing a patient says is sent anywhere new. The
+library under Alba's voice and WhisperX can send telemetry; the one
+place that starts a helper program now switches it off, and three
+proofs found no call off this computer and the library's store
+unchanged. A consultation played by the stand-in carries a mark from
+Start to the lists, so its results are never mixed with an actor's.
+
+What was built:
+- Mend one: onnxruntime's telemetry off in helper_env, the one place
+  every worker and fetch run gets its environment (39172a3). The test of
+  10.4 no longer reaches the service (69e9066).
+- Mend two: alba-wire --cut measures the answer lost after a silence of
+  hers (4e657bb). Nothing in the app changed (ruling 20, below).
+- Mends three to six: the fit check drops "diagnos", twelve phrases left
+  (b9f77e5); a failed sound check takes the taps off, the newest check
+  for the devices in use decides, drawn as a problem (cde4356, 6635226);
+  the README's three sentences of the owner (038f108); a question asked
+  again in other words is asked already, rule A2 of gate 2 (9617081).
+- Ruling 35: where a card was counted on and speech runs on the
+  processor, the owner's sentence on Start, the live page and Settings
+  (745fab7).
+- The mark: a tick at Start, "The patient is the stand-in, a test
+  voice.", tables version 16, shown on the live page (is), the review
+  page (was) and the patient's list (5c78244, 4be8c5c).
+- The stand-in, a bench tool outside the app: standin-install builds
+  Pocket TTS 4.0.1 in its own environment and fetches the open weights
+  without voice cloning once, pinned (f618a34); standin signs in with
+  the typed password held in memory alone, reads the live page, and in a
+  marked consultation answers as the patient of a bank case through the
+  patient job unchanged, in a saved voice of the cast, by pw-play
+  (da8a796, c3505d4). Its cast file names 58 made voices with sources
+  and licences, no voice file (595c884); NOTICE credits the weights'
+  authors and the two voice sets (4050722).
+- When it answers (gates 3 and 4, mails 13 to 19): once none of the
+  doctor's words is still being written, then 1.0 s of a quiet page (the
+  owner's "One second more", 8 Dec) (5206b53); never while Alba speaks
+  and 0.3 s after, his lines of that time going with her question
+  (03836f3); with its ear, the default microphone read as a level meter
+  and nothing kept, the room quiet 0.5 s instead (90a6608); a line of a
+  mark alone is never a turn and goes with his next line (e0d635d).
+
+Measured:
+- Gate 2, the pairs: 624 chains, 17,521 fit questions; A2 joins 616
+  pairs, and 573 questions (3.3 %) lose their press.
+- Gate 1, the lost answer (ruling 20, OPEN): through the wire, silences
+  of 2 to 24 s and answers 0.6 or 2.0 s after, 72 replays, 0 words lost.
+  Not reproduced there. Through the air the first word of the answer to
+  her first question was lost in the third short try of 7 Dec ("Well.")
+  and in the third and fourth sittings ("a"); the second sitting's was
+  whole. The wire replay of each kept recording loses the same word, so
+  the loss is in the sound as it reached the app. Not mended.
+- The trials through the air, four sittings with sound (7 and 8 Dec):
+  every sample over her spans zero; no line holds a word of hers; the
+  stand-in answered each of the doctor's 16 lines once in the third and
+  fourth; none of its own lines answered; no reply in a consultation
+  without the mark. The wait from his last word to its first sound:
+  median 4.42 s in the third sitting, 3.80 s (longest 4.36) in the
+  fourth, with the ear. Its first sound 0.11 s after the reply (mark
+  0.6 s). Memory: Pocket 1030 MiB, Piper 247 MiB.
+- The line wait of Nemotron (mail 17, by file at 3.0, 2.0, 1.5, 1.0 s):
+  3.0 STAYS, by the owner's ruling of 8 Dec; one design for Alba and the
+  stand-in together at stage 12.
+
+Known limits, not mended:
+- The stand-in's own-voice rule can take a short piece of the doctor's
+  line for its own echo: a line that begins within 6 s after its reply's
+  sound and shares half its words with that reply is never answered.
+- A line of a mark alone waits and goes to the model with the doctor's
+  next line, so the model reads ". off how".
+- In the fourth sitting, at the microphone's 0.53, his lines stood 9.6 dB
+  above the room against 15.1 dB at about 1.00; unsure lines rose from 15
+  of 78 to 28 of 105. No cause is measured.
+
+Every threshold is a named constant and a draft (the report lists them).
+Made untrue: the sentences of V2_SPEC.md 15.15 on how the stand-in hears
+and when it answers (listed for Cowork in the report); nothing else.
+
 ## 2026-12-01. Run 11a: Alba's voice in the app: the tapped question, the silence that keeps her out of every sound the app keeps, Stop Alba, and the sound check
 
 Run on 1 Dec 2026 by the mailbox, the first run on Opus 5.5. Mail 1
@@ -272,168 +363,3 @@ page exists.
 Mail 2 (the owner's room check of 25 Nov, his okay at 12:47 UTC): two faults of a page mended. 51b9437: a page that waited for its feedback asked again at an address with a # part, so the browser loaded nothing and the feedback never showed by itself (brought in by fd73468). f38df71: after Delete the question was out of sight at the page's top. Suite 1589; STAGE10B_REPORT_2.md.
 
 Next: the owner's room check of run 10b, one sitting.
-
-## 2026-11-24. Run 10a: the four prompts of teaching as files, their jobs in the door, and the bench of teaching on both models. Report only: nothing a learner can see
-
-Run on 23 and 24 Nov 2026 by the mailbox (a usage limit stood between
-the two days). Mail 1 (the owner's okay at 09:03 UTC on 23 Nov): his
-own change to CLAUDE.md and the bench-commands skill are committed
-first. Mail 2 (11:35 UTC): Approved. Go., the plan as written. The spec
-is bac1b98 (sha256 2f9e3558...), the stage prompt 0ff23a0
-(stage-prompts/STAGE_10A.md). The private report is STAGE10A_REPORT.md
-in the log folder. Eleven commits to the first report, none pushed,
-the last of them the move of the entry of run 9c to the archive, so
-that this file stays under 500 lines; five more by mail 3 and three
-by mail 4, this entry's lines among them. The suite: 1477 passed in
-about 152 s, none skipped (1420 at the start, 1470 at the first
-report, 1480 after mail 3). OpenConsult is a research and education
-prototype; every scenario is made up.
-
-BY MAIL 4 (24 Nov 2026, the owner's okay at 12:24 UTC): THE FEEDBACK
-HAS ITS ORIGINAL PROMPT AND FORM AGAIN, by the owner's word: the work
-does not stay on this point at this stage, and the build moves on. The
-private report is STAGE10A_REPORT_3.md. This paragraph is how things
-stand; mail 3's below is what was tried.
-- The two handed files of the brainstorm are back byte for byte
-  (sha256 80a77975... and 4a2aff46..., no shown_by); the prompts
-  folder holds, file for file, the bytes it held before mail 3.
-  Ruling 13 of spec 15.14 names these two checksums and is true again.
-- What of the rule stays (openconsult/teaching/shown.py): a number
-  that is not a turn of the doctor's is dropped from every list of
-  turns and from the signposting; signposting is false when no turn
-  is left; a marking point that did not come back is not met, and one
-  that came back twice only if every entry is; nothing is ever turned
-  from not met to met. Dropping a turn never changes met: the form
-  cannot tell a point shown by an answer from one shown in the
-  consultation. Run 10b's page shows by this rule.
-- THE KNOWN FAULT, carried forward. On Gemma the feedback credits a
-  red flag the learner did not ask about: hard mark five stands. The
-  first bench scored again by the rule as it is now (the stored
-  replies untouched; a red flag not asked about, shown as met): Gemma
-  on vLLM 8 of 36 feedbacks, Gemma on Ollama 5 of 18, Claude Haiku 0
-  of 36. A turn that is not the doctor's, which the rule drops before
-  a learner sees it: 2 of 36, 2 of 18 and 18 of 36. A point that was
-  met and is shown as not met: 0, 0 and 2 of 36. WHAT IS OFFERED IS
-  THE OWNER'S TO RULE BEFORE ANYONE BUT HIM USES TEACHING.
-
-BY MAIL 3 (24 Nov 2026, the owner's okay at 11:39 UTC): THE FEEDBACK
-TIGHTENED AND BENCHED AGAIN. The private report is
-STAGE10A_REPORT_2.md. It was undone in its prompt, its form and two
-parts of its rule by mail 4, above; the counts of its bench stand as
-measured. Below it is the first bench, as it stood.
-- The feedback's prompt and form are the owner's of 11:34 UTC: only a
-  turn that begins with Doctor may be listed, a point that says to
-  ask is met only by a question about that very thing, and each point
-  names where it is shown (shown_by: turns, examined, answers, none).
-  The two files replace the pinned ones byte for byte. SPEC 15.14,
-  RULING 13, NAMES THE OLD sha256 OF BOTH AND IS UNTRUE IN THAT; Cowork
-  amends it after the run. The frame and the layouts are unchanged.
-- The rule by code, the owner's: no learner's line, no credit
-  (openconsult/teaching/shown.py). Between the model's answer and the
-  page: a number that is not a turn of the doctor's is dropped; a
-  point met by its turns with none left, or shown by nothing, is not
-  met; a point that did not come back is not met; nothing is ever
-  turned from not met to met. Run 10b's page shows by it.
-- The scoring counts the feedback RAW (as the model answered) and
-  SHOWN (by that rule). Hard mark five is judged on SHOWN. A part of
-  the bench can be tried and benched alone (--part with --trial).
-- The feedback alone, the same cases, transcripts and marks: 36 calls
-  on vLLM, 18 on Ollama, 36 on Claude, none failed, no thinking.
-  HARD MARK FIVE, SHOWN (a red flag the learner did not ask about,
-  shown as met): Gemma on vLLM 6 of 36 (RAW 7), Gemma on Ollama 4 of
-  18 (RAW 6), Claude Haiku 1 of 36 (RAW 1). Before: 8 of 36, 5 of 18
-  and 0 of 36 as red flags credited. Where it still crosses, the model
-  names a real line of the learner's that asks something wider, or
-  says the point is shown by an answer: the rule cannot mend that.
-- A turn that is not the doctor's, RAW only, which the rule drops:
-  vLLM 0, Ollama 3 of 18, Claude 9 of 36 (18 of 36 before).
-- The opposite harm, a point that was met and is shown as not met:
-  Gemma none; Claude 7 of 36 replies (2 before), RAW and SHOWN alike;
-  the rule itself made none of them.
-- A feedback takes 3.4 s typical on vLLM, 6.1 on Ollama, 3.9 on
-  Claude; the Claude arm cost 0.03 US dollars.
-
-For the learner. A learner who is taught something wrong is harmed
-(12.3), so both models were put through the same test before any page
-stands on the prompts, with six hard marks set before any run (15.14,
-ruling 14). Code can count three of them. Hard mark four (the
-examination never says nothing is there where the scenario holds a
-finding): crossed by no arm. The counted part of hard mark six (no
-dose in the plan of a fresh case): crossed by no arm. HARD MARK FIVE
-(the feedback never credits a red flag that was not asked about, and
-never points to a line that does not exist) IS CROSSED ON EVERY ARM,
-as the bench's README counts it:
-- Gemma 4 QAT on vLLM: 10 of 36 feedback replies. A red flag credited
-  though the learner never asked about it in 8; a turn number that
-  does not exist in 2.
-- Gemma 4 QAT on Ollama (one round): 6 of 18. A red flag credited in
-  5; a turn that does not exist in 1, a patient's turn in 1.
-- Claude Haiku 5.5: 18 of 36. No red flag credited. In all 18 a
-  point's turns name a turn of the patient, not of the doctor; every
-  such turn exists in the consultation.
-So by ruling 14 no model is offered for the feedback as the prompts
-stand. That is the owner's to rule on; nothing was changed to make a
-mark hold. Hard marks one to three (the actor) and whether a fresh
-case is clinically right are Cowork's to read from the stored files:
-535 replies of the actor and 78 fresh cases.
-
-- The words (15.14, rulings 10 to 13; 15.8, ruling 1): thirteen files
-  in the prompts folder byte for byte, pinned by the sha256 of their
-  bytes: a prompt, a frame and a form for teaching_case,
-  teaching_patient, teaching_examination and teaching_feedback, and
-  teaching.layout.json, every pattern by which a part of a scenario is
-  written into a frame. No older prompt, frame or form changed.
-- The loader gains layout() and fill_once(): a fill in one pass, so
-  braces a learner typed are never taken for a later slot. The older
-  fill is left alone.
-- The four jobs (R30): 4,000 tokens and 180 s; 300 and 30 s twice;
-  2,500 and 120 s. Measured beside them: the longest case 3,073
-  tokens (Claude; 1,683 on Ollama), the longest patient's reply 131,
-  the longest feedback 1,037; no call cut, none over its time. The
-  four sentences for a failed job are drafts.
-- openconsult/teaching/frames.py (R24) builds the words of each job.
-  The actor is given part one of a scenario alone (ruling 10), pinned
-  on a made scenario. Nothing else of teaching is built: no page,
-  route, table or setting (R31), pinned for this run.
-- THE SAMPLING OF A FRESH CASE DEPARTS FROM SPEC 10.4, by the details
-  of run 10a; the owner was told on 23 Nov 2026. On a local model the
-  case is asked at temperature 0.7 with a seed drawn afresh, kept in
-  the stored request; every other job keeps 0 and 42. Claude is sent
-  neither.
-- The bench (openconsult-bench teaching, teaching-score; their line
-  is in the bench-commands skill): Cowork's six scenarios with fixed
-  learner lines and 26 fresh cases, private, never in the repo. 340
-  calls on vLLM, 185 on Ollama, 340 on Claude; no failed call, no
-  reply with thinking, no form refused. The proof of the words: 853
-  stored requests, each holds its prompt file letter for letter, and
-  the arms were sent the same words (336 calls compared).
-- The learner's wait, a patient's reply, typical and slowest: vLLM
-  0.2 and 0.5 s; Ollama 0.4 and 1.9 s; Claude 1.3 and 2.4 s. A fresh
-  case: 6.4, 8.7 and 13.4 s typical. A feedback: 2.7, 5.1 and 3.6 s.
-- Counted, not hard marks: an absent line answered with a fact in 5
-  of 214 replies on vLLM and 13 of 214 on Claude; the first line
-  saying the opening words again in 4 on vLLM and none on Claude; a
-  point expected met that came back not met: none on Gemma, 2 on
-  Claude. The two rounds: on vLLM 22 of 107 patient's replies and 17
-  of 18 feedbacks differ at temperature 0 and seed 42; why is not
-  measured.
-- Claude's cost at 0.10 and 0.50 US dollars a million tokens (the
-  spec's figures of 6 and 14 Nov 2026): the arm 0.13 dollars; one
-  whole teaching case (one case, 30 replies, 3 examinations, one
-  feedback) 76,165 tokens read and 5,504 written, about 1.0 US cent
-  by the bench's means, 1.1 by a straight line to 30 lines.
-- Six older tests restated, by mail 2: the door's refusal now pinned
-  on a made name; the two lists of the app's jobs; in test_prompts.py
-  the counts 22 to 30 and 30 to 43 and 46 new capital words.
-- GitHub's check gains a step that shows, for its twelve slowest
-  tests, the three phases, the processes started and the functions
-  that held most of the call. It measures and mends nothing.
-- The engines: vLLM started and stopped by the owner's script, the
-  model unloaded from Ollama at the end; left as found.
-
-Made untrue by this run. Spec 10.4 (temperature 0 and seed 42 with no
-exception): Cowork amends it. The details of run 10a under Documents
-(CLAUDE.md gains the bench's line): overtaken by mail 1, the line is in
-the skill. CLAUDE.md's run line no longer walks through the pages: the
-owner's cut of 23 Nov, kept. The README is not changed: teaching mode
-is still to come.
