@@ -11,12 +11,15 @@ Run from 6 to 8 Dec 2026 by the mailbox on Opus 5.5, twenty mails. Mail 1
 11 to 19: the trials through the air and the mends they asked, each on
 the owner's word. The spec is 7c24474 (sha256 4e186842...), the stage
 prompt a442b34 (stage-prompts/STAGE_11B.md). The private report is
-STAGE11B_REPORT.md in the log folder. Twenty-three commits, none pushed.
+STAGE11B_REPORT.md in the log folder. Twenty-five commits, none pushed.
 The suite: 1787 passed, none skipped (1704 at the start). OpenConsult is
 a research and education prototype, not a medical device; every
 consultation is acted or scripted, and every voice in the trials is
-made. AWAITING THE OWNER'S ROOM CHECK: one sitting, one acted
-consultation, with the stand-in.
+made. MET on 8 Dec 2026 by the owner's room check: one acted
+consultation, he as the doctor and the stand-in as the patient, three
+tapped questions; by the record no line meets a span of hers and none
+holds her words. The spec's rulings 41 to 47 record it (677a0a9). Open:
+ruling 20, the cut word, and the sign that a speaker has finished.
 
 For the patient. Nothing a patient says is sent anywhere new. The
 library under Alba's voice and WhisperX can send telemetry; the one
