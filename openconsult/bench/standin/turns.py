@@ -8,10 +8,13 @@ began after a reply's sound and the allowance is the doctor's, whatever
 words it holds. A line's start is placed on the wall clock by the least
 delay seen between a line's end and its arrival.
 
-It answers the doctor's lines gathered since its last reply when no new
-final line and no change of the partial has come for QUIET_S; Alba's
-question once her silence has ended and AFTER_ALBA_S more; never her
-telling, and never a question she was stopped in."""
+It answers the doctor's lines gathered since its last reply once the page
+shows none of his words still being written (the partial empty) and
+nothing on the page has changed for QUIET_S; Alba's question once her
+silence has ended and AFTER_ALBA_S more; never her telling, and never a
+question she was stopped in. While he speaks the page changes about once
+a second, so a quiet alone is met in mid-line; the partial empties only
+when his last words are final (run 11b, gate 3)."""
 
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ from openconsult.alba import words as alba_words
 from openconsult.speech.matching import normalise
 
 ALLOWANCE_S = 6.0         # draft: a reply's own line may begin this long after its sound ended
-QUIET_S = 1.0             # draft: the quiet after a doctor's last line before an answer
+QUIET_S = 1.0             # draft: the wait after the page last changed, with none of his words still being written
 AFTER_ALBA_S = 0.3        # draft: the wait after her silence ends before answering her question
 BEFORE_SOUND_S = 0.5      # a line placed a little before its sound began, by the clock's rounding
 
@@ -141,8 +144,8 @@ class Ears:
                 self.pending.texts.append(entry.get("words") or "")
             self.pending.alba, self.alba_waiting = True, []
             return self._take()
-        if self.pending.lines and self.last_change is not None and now - self.last_change >= self.quiet_s \
-                and not self.alba_waiting:
+        if self.pending.lines and not self.partial and self.last_change is not None \
+                and now - self.last_change >= self.quiet_s and not self.alba_waiting:
             return self._take()
         return None
 

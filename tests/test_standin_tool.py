@@ -61,9 +61,77 @@ def test_ruling_39_it_answers_after_a_second_of_quiet_and_a_change_of_the_partia
     assert ears.due(10.5, speaking=False) is None
     ears.hear(state([line(1, 0.0, 2.0, "Where is the pain?")], partial="And"), now=10.8)     # the doctor goes on
     assert ears.due(11.5, speaking=False) is None
-    assert ears.due(11.9, speaking=True) is None                                             # never over its own voice
-    turn = ears.due(11.9, speaking=False)
-    assert turn.lines == [1] and turn.doctor() == "Where is the pain?" and ears.due(20.0, speaking=False) is None
+    # Restated in run 11b, mail 13: no answer while a word is still being written, then one second more. Before:
+    #     assert ears.due(11.9, speaking=True) is None
+    #     turn = ears.due(11.9, speaking=False)        # with "And" still being written
+    #     assert turn.lines == [1] and turn.doctor() == "Where is the pain?" and ears.due(20.0, speaking=False) is None
+    assert ears.due(11.9, speaking=False) is None                                            # "And" is still being written
+    ears.hear(state([line(1, 0.0, 2.0, "Where is the pain?"), line(2, 2.4, 2.6, "And")], partial=""), now=12.0)
+    assert ears.due(12.9, speaking=False) is None
+    assert ears.due(13.0, speaking=True) is None                                             # never over its own voice
+    turn = ears.due(13.0, speaking=False)
+    assert turn.lines == [1, 2] and turn.doctor() == "Where is the pain? And" and ears.due(20.0, speaking=False) is None
+
+
+def answers_of(ears, moments):
+    """Feed the page's states at their moments (now, lines, partial) and ask at each; the moments of its answers."""
+    got = []
+    for now, lines_, partial in moments:
+        ears.hear(state(lines_, partial=partial), now=now)
+        if ears.due(now, speaking=False) is not None:
+            got.append(now)
+    return got
+
+
+def test_mail_13_no_answer_while_a_word_is_still_being_written_however_long_the_page_stands_still():
+    ears = Ears()
+    first = [line(1, 0.0, 2.0, "Where is the pain?")]
+    still = [(10.0 + k, first, "and how long") for k in range(0, 61, 2)]                    # a minute, unchanged
+    assert answers_of(ears, still) == []
+    assert answers_of(ears, [(71.0, first, ""), (71.9, first, ""), (72.0, first, "")]) == [72.0]
+
+
+def test_mail_13_no_answer_before_one_second_has_passed_since_the_page_last_changed():
+    ears = Ears()
+    lines_ = [line(1, 0.0, 2.0, "Where is the pain?")]
+    assert answers_of(ears, [(10.0, lines_, ""), (10.5, lines_, ""), (10.99, lines_, "")]) == []
+    assert answers_of(ears, [(11.0, lines_, "")]) == [11.0]
+
+
+def test_mail_13_one_answer_to_a_line_that_came_in_many_pieces():
+    # As the gate's replay showed it: the line being written changes about once a second, final pieces come out
+    # while he goes on, a quiet of up to 1.94 s while he still speaks, and the partial empties only after his last word.
+    ears = Ears()
+    pieces = [line(1, 0.0, 2.6, "I'm concerned you have"), line(2, 2.9, 5.8, "a condition called giant cell arteritis"),
+              line(3, 6.1, 9.0, "it's inflammation of the arteries"), line(4, 9.3, 11.2, "at the temple")]
+    partials = ["I'm", "I'm concerned", "I'm concerned you have", "a condition", "a condition called giant",
+                "it's inflammation", "it's inflammation of the", "at the", "at the temple"]
+    moments, shown, t = [], [], 100.0
+    for k, partial in enumerate(partials):
+        if k in (3, 5, 7):
+            shown = pieces[:{3: 1, 5: 2, 7: 3}[k]]
+        stands = 1.94 if k == 4 else 1.0                       # looked at each beat while it stands
+        moments += [(round(t + 0.25 * b, 2), list(shown), partial) for b in range(int(stands / 0.25) + 1) if 0.25 * b < stands]
+        t += stands
+    end = t + 2.9                                              # his last word at t; the partial empties 2.9 s later
+    moments += [(round(end + 0.25 * b, 2), pieces, "") for b in range(0, 25)]
+    got = answers_of(ears, moments)
+    assert got == [end + 1.0]
+
+
+def test_mail_13_the_line_being_written_emptied_for_a_moment_in_mid_speech_as_in_the_gates_replay_as_recorded():
+    # Two cases of the replay as recorded: his next line began 1.5 s after the last; the last line's final piece
+    # came with the partial empty, and his new words were written 0.53 s and 1.02 s later. The tool looks at a state
+    # 0.125 s after it comes, then at each beat of 0.25 s: so 0.375, 0.625 and 0.875 s after the empty page came, and
+    # the new words, come at 1.02 s, are looked at 1.145 s after it, before one second of quiet from the first look.
+    for came, then, new in ((214.503, 0.53, "it's treatable"), (263.504, 1.02, "you came and you told")):
+        ears = Ears()
+        before = [line(1, 180.0, 194.6, "on its own the headache would be one thing")]
+        ears.hear(state(before, partial="concerned you have a condition called"), now=came - 2.7)
+        last = before + [line(2, 194.9, 211.3, "concerned you have a condition")]
+        looks = [(came + d, last, "") for d in (0.125, 0.375, 0.625, 0.875) if d < then]
+        looks += [(came + then + 0.125, last, new), (came + then + 0.375, last, new), (came + then + 0.625, last, new)]
+        assert answers_of(ears, looks) == []
 
 
 def alba_entry(n, span, label, words_, mark=None):
