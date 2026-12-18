@@ -88,9 +88,9 @@ def test_ruling_26_both_calls_are_told_the_whole_time_her_share_and_the_minutes_
     assert "{questions}" not in str(patterns) and "more questions" not in str(patterns)   # no count of questions told
 
 
-def test_9_8_the_questions_her_time_allows_from_the_pairs_so_far():
+def test_ruling_27_the_questions_her_time_allows_from_a_first_guess_of_36_seconds_then_the_pairs():
     found = made(60)                                   # her share 2,700 s
-    assert found.questions_left(0) == 135              # the first guess, 20 s a pair
+    assert alba_history.FIRST_GUESS_S == 36.0 and found.questions_left(0) == 75     # 10 questions in 6 minutes
     found.choose(["Skin"])
     found.speak("Have you noticed any rash?", OPEN, 100.0)
     found.answered("No.", 140.0)                       # one pair of 40 s

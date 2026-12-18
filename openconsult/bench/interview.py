@@ -5,8 +5,10 @@ words, with nobody in the room and no voice. Her history is the app's own
 their bookkeeping are the pass's own functions; the played patient is the
 job of teaching as it is, given part one of the card alone.
 
-The clock is made by code: 2.5 words a second for both speakers and 5 s
-for the waits of each turn, drafts. A turn is her piece, the invitation or
+The clock is made by code: a question with its answer takes 36 s, the
+owner's figure, or its words at 2.5 a second and 5 s for the turn's waits
+when that is longer (drafts); the story, a signpost and the hand-over go
+by their words. A turn is her piece, the invitation or
 a signpost and question, with the patient's reply. After the story one
 pass on it, then the area call, then the first question call alone (the
 review of the plan, P3); after each answer the alarm call and the question
@@ -48,6 +50,7 @@ KIND = "alba-interviews"
 # Drafts of run 12b, each in the gate file's table of thresholds.
 WORDS_PER_S = 2.5                 # the made clock, both speakers
 TURN_WAIT_S = 5.0                 # the waits of each turn
+PAIR_S = 36.0                     # a question with its answer, or its words when longer: the owner's figure (ruling 27)
 PATIENT_TEMPERATURE = 0.5         # the played patient alone (15.16, ruling 21)
 PATIENT_MAX_TOKENS = 600          # the bench's own limit for the played patient (the review, P7); the job keeps its 300
 PATIENT_TRIES = 2                 # a failed reply is asked once more, then the pair has no written answer
@@ -336,7 +339,7 @@ class Interview:
         line = f"{signpost} {question}" if signpost else question
         self.history.speak(question, kind, self.now, verdict)
         reply = self._patient(line)
-        self.now += seconds_of(line) + seconds_of(reply) + TURN_WAIT_S
+        self.now += seconds_of(signpost) + max(PAIR_S, seconds_of(question) + seconds_of(reply) + TURN_WAIT_S)
         self.history.answered(reply, self.now)
         return True
 

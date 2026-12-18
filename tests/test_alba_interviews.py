@@ -111,6 +111,20 @@ def test_p2_r29_an_alarm_pauses_her_once_by_its_key_and_the_question_dropped_is_
     assert [a["question"] for a in whole["attempts"] if a["outcome"] == "dropped"] == [Q2]
 
 
+def test_ruling_27_a_question_with_its_answer_takes_36_seconds_or_its_words_when_longer(bench):
+    whole, _, _ = bench(one_question())
+    story_s = (len(words.INVITATION.split()) + 3) / 2.5 + 5.0               # the story goes by its words
+    signpost_s = len(words.signpost(PRESENTING).split()) / 2.5            # so does the signpost
+    first = whole["pairs"][0]
+    assert first["asked_at_s"] == pytest.approx(story_s)
+    assert first["answered_at_s"] == pytest.approx(story_s + signpost_s + interview.PAIR_S)
+    long_answer = " ".join(["made-up"] * 100)                             # 100 words: 40 s by the old draft
+    whole, _, _ = bench(one_question(teaching_patient=[said("A made-up story."), said(long_answer)]),
+                        plan=Plan("c13-t15-n2", 13, 15, 2, 13152, interview.REASONING_FIRST))
+    first = whole["pairs"][0]
+    assert first["answered_at_s"] - first["asked_at_s"] == pytest.approx(signpost_s + (len(Q1.split()) + 100) / 2.5 + 5.0)
+
+
 def test_p7_the_played_patient_at_600_tokens_and_its_own_seed_the_job_left_as_it_is(bench):
     _, engine, writer = bench(one_question())
     sent = engine.calls_for("teaching_patient")

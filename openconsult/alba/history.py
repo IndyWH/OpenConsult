@@ -20,7 +20,7 @@ from openconsult.alba import questions, words
 ALBA_SHARE = 0.75
 # Drafts of run 12b, each named in the gate file's table of thresholds:
 CLOSED_UNDER = 0.2            # closed questions only, even first in an area, under a fifth of her share left (ruling 2)
-FIRST_GUESS_S = 20.0          # the seconds of a pair before any pair is measured (9.8)
+FIRST_GUESS_S = 36.0          # the seconds of a pair before any is measured: 10 questions in 6 minutes (ruling 27)
 FAILURES_PER_SLOT = 2         # a ceiling: the second failed try hands over (9.2, step 4)
 HOLDS_PER_SLOT = 3            # a ceiling: so many holds in one slot close the area, so nothing goes round without end
 AREA_FAILURES = 2             # a ceiling: the area call failing twice hands over
