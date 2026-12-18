@@ -73,6 +73,16 @@ APPROVED_BYTES = {
     "teaching_feedback.frame": "b968304515fe601e996a0b094af61af33f90d25480dc53680b5ef730d0078738",
     "teaching_feedback.form": "4a2aff46f4001194e6e2cdf557fc6f1ff17a11babf0ed02ed46384321b355012",
     "teaching.layout": "cc8051d49d1dcb1c84a171ff68a2db8e72c888a5e40972fc0c9fe24178d4af26",
+    # The eight files of Alba's two calls (15.16, ruling 17; the details of run 12b): for each its prompt, its
+    # frame and its form, the second form of the question call, and the one file of the patterns of every part.
+    "alba_area": "a911a68887558a2b45776cf28439e9e8e489ae0ee33b725b5127ff4a9f07cf53",
+    "alba_area.frame": "1c02f43b02938a368491a02ebe0962f08934af695f7e6d414571c7d06789c07c",
+    "alba_area.form": "1e2544134c7bf6e1a0638fdbcfd4375cf317d928a533b364f94dbf11824e54ca",
+    "alba_question": "793a1c806513159290a7084db580e937fae45b34cb83d137dbf9b95d8881d23e",
+    "alba_question.frame": "08c9ccd3e218bc521c40f254532caf26148469d2ee5a0668ebdfe683d072d2c5",
+    "alba_question.form": "a12344c1ac258dc642736a40c755ba3970157ea75887e5f3b24975ae628f6d3f",
+    "alba_question.form.question_first": "99ac1b39b4ec4f37b078958fbe09d8c3afaeaac19d6fa1bc886c7f5f52f2c60b",
+    "alba.layout": "b6b853cb711a8b8999a2c21786a39f6a7ac6ae3efd392232ff10ead8a51afcab",
 }
 
 
@@ -108,6 +118,16 @@ def file_bytes(name: str) -> bytes:
 
 def form_bytes(name: str) -> bytes:
     return (FOLDER / f"{name}.form.json").read_bytes()
+
+
+def json_file(name: str) -> dict:
+    """A JSON file by its whole name less .json, for a name that does not
+    fit the form's pattern: alba_question.form.question_first (ruling 17)."""
+    return json.loads(_text(FOLDER / f"{name}.json"))
+
+
+def json_bytes(name: str) -> bytes:
+    return (FOLDER / f"{name}.json").read_bytes()
 
 
 def layout(name: str) -> dict:

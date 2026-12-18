@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "areas": {
+      "type": "array",
+      "maxItems": 17,
+      "items": {
+        "type": "string",
+        "enum": [
+          "The presenting problem in detail",
+          "General health",
+          "Heart and circulation",
+          "Chest and breathing",
+          "Stomach and bowels",
+          "Urinary",
+          "Periods and pregnancy",
+          "Sexual health",
+          "Nerves, head and senses",
+          "Joints and muscles",
+          "Skin",
+          "Mood and mental health",
+          "Past illnesses and operations",
+          "Medicines and allergies",
+          "Family history",
+          "Home, work, smoking and alcohol",
+          "Ideas, concerns and expectations"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reasoning",
+    "areas"
+  ]
+}

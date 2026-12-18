@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "nothing_more": {
+      "type": "boolean"
+    },
+    "question": {
+      "type": "string"
+    },
+    "reasoning": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nothing_more",
+    "question",
+    "reasoning"
+  ]
+}

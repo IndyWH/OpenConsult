@@ -1,0 +1,14 @@
+{
+  "empty": "(none)",
+  "pair": "{n}. Alba asked: {question}\n   The patient answered: {answer}",
+  "pair_no_answer": "{n}. Alba asked: {question}\n   (no answer was written)",
+  "condition": "- {condition}",
+  "area": "- {area}",
+  "barred": "- {question}",
+  "kind_open": "OPEN",
+  "kind_closed": "CLOSED",
+  "time_area": "Alba has about {minutes} minutes for all her questions.",
+  "time_question": "About {minutes} minutes are left, enough for about {questions} more questions.",
+  "time_used": "Alba's time is used. She may go on only for a question that matters to this patient's safety.",
+  "pair_in_transcript": "[Alba, a computer voice, asked the patient: {question}]"
+}

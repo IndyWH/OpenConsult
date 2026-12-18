@@ -3,8 +3,9 @@ prompt file, its answer form, the frames around the transcript, its
 limit on length, its limit on time, and what happens when it fails.
 Stage 3 filled two; stage 6a added the label check (15.9 ruling 17;
 15.10 ruling 7); stage 6b adds the note (15.10 rulings 3, 5 and 8);
-step 6c the drug-name call; run 10a the four of teaching (15.14); the
-others of spec 10.2 arrive with their stages."""
+step 6c the drug-name call; run 10a the four of teaching (15.14); run
+12b Alba's area call and question call (15.16); the others of spec 10.2
+arrive with their stages."""
 
 from __future__ import annotations
 
@@ -113,6 +114,22 @@ JOBS = {
         max_tokens=2500, timeout_s=120.0,
         on_failure="The page says that the feedback could not be made and why, and offers to make it again; the "
                    "consultation and the three answers are kept. Nothing is asked a second time by itself.",
+    ),
+    # Alba's two calls (15.16, ruling 17; the details of run 12b; R30). Drafts, as the plan of run 12b gives them: the
+    # area call writes a reasoning under 60 words and at most 17 names, about 220 tokens; the question call one under
+    # 30 words and a question of about 15, about 80 tokens, the teaching patient's 300. The times are far above the
+    # stored alarm's longest of 1.4 s; they are the door's limits, not the alarm's wait of ruling 10.
+    "alba_area": Job(
+        name="alba_area", prompt="alba_area", form="alba_area", frames=("alba_area",),
+        max_tokens=600, timeout_s=20.0,
+        on_failure="Alba asks for the areas once more; if that fails too, she hands over to the doctor and the areas "
+                   "not reached are shown.",
+    ),
+    "alba_question": Job(
+        name="alba_question", prompt="alba_question", form="alba_question", frames=("alba_question",),
+        max_tokens=300, timeout_s=15.0,
+        on_failure="Alba asks for her question once more; if that fails too, she hands over to the doctor, with the "
+                   "areas not reached and the questions held for the doctor.",
     ),
     # The note (15.10, The note): the transcript alone, no patient line (D3).
     "note": Job(

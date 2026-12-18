@@ -37,5 +37,14 @@ openconsult/teaching/bank/card_16_urti_antibiotic_demand.json -text
 openconsult/teaching/bank/card_17_perimenopause.json -text
 openconsult/teaching/bank/card_18_ectopic_pregnancy.json -text
 openconsult/teaching/bank/topics.json -text
+# The eight files of Alba's two calls are hashed byte for byte (15.16, ruling 17): Git never changes a byte of them.
+openconsult/prompts/alba.layout.json -text
+openconsult/prompts/alba_area.form.json -text
+openconsult/prompts/alba_area.frame.txt -text
+openconsult/prompts/alba_area.prompt.txt -text
+openconsult/prompts/alba_question.form.json -text
+openconsult/prompts/alba_question.form.question_first.json -text
+openconsult/prompts/alba_question.frame.txt -text
+openconsult/prompts/alba_question.prompt.txt -text
 # The account Why this model is hashed byte for byte by a test (15.13, ruling 30): Git never changes a byte of it.
 openconsult/web/why_this_model.md -text
