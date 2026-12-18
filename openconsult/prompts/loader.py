@@ -82,7 +82,7 @@ APPROVED_BYTES = {
     "alba_question.frame": "08c9ccd3e218bc521c40f254532caf26148469d2ee5a0668ebdfe683d072d2c5",
     "alba_question.form": "a12344c1ac258dc642736a40c755ba3970157ea75887e5f3b24975ae628f6d3f",
     "alba_question.form.question_first": "99ac1b39b4ec4f37b078958fbe09d8c3afaeaac19d6fa1bc886c7f5f52f2c60b",
-    "alba.layout": "6613fe9228f146fa1b9f1320f45f592533e7fbdd163c15957b0f503ea7ccdd77",
+    "alba.layout": "c308d86f6b20edc700e64b90f2e3f4f9cb32e787536283049996313c252a574e",
 }
 
 

@@ -24,7 +24,7 @@ FIRST_GUESS_S = 36.0          # the seconds of a pair before any is measured: 10
 FAILURES_PER_SLOT = 2         # a ceiling: the second failed try closes the area (9.2, step 4; ruling 23)
 HOLDS_PER_SLOT = 3            # a ceiling: so many holds in one slot close the area, so nothing goes round without end
 AREA_FAILURES = 2             # a ceiling: the area call failing twice hands over
-FAIR_FLOOR = 2                # an area's fair share is never fewer, and is this once her share is used (ruling 24, a draft)
+ALLOWANCE_WHEN_USED = 2       # an area opened once her share counts as used (rulings 24 and 28)
 # The owner's bound on the questions she speaks in an area (ruling 24).
 BOUND_PRESENTING, BOUND_OTHER = 6, 4
 
@@ -148,18 +148,26 @@ class History:
         done = [pair.seconds for pair in self.pairs if pair.seconds is not None]
         return sum(done) / len(done) if done else FIRST_GUESS_S
 
-    def questions_left(self, now_s: float) -> int:
-        return max(1, math.floor(self.left_s(now_s) / self.pair_seconds()))
+    def questions_allowed(self, now_s: float) -> int:
+        """The questions her time still allows: the seconds left of her share over the mean seconds of a pair."""
+        return math.floor(max(0.0, self.left_s(now_s)) / self.pair_seconds())
+
+    def time_counts_used(self, now_s: float) -> bool:
+        """For the area call and the allowance, her share counts as used once fewer than 2 questions are allowed (ruling 28)."""
+        return self.share_used(now_s) or self.questions_allowed(now_s) < 2
+
+    def areas_allowed(self, now_s: float) -> int:
+        """The areas her time still allows, told to the area call: the questions over 4, rounded down; 1 if that is 0
+        while 2 or more questions are allowed (ruling 28)."""
+        questions = self.questions_allowed(now_s)
+        return questions // BOUND_OTHER or (1 if questions >= 2 else 0)
 
     def allowance_at(self, area: str, now_s: float) -> int:
-        """Ruling 24: the smaller of the area's bound and its fair share, the questions her time still allows over
-        the areas still to come, this one counted, rounded down and never fewer than 2; 2 once her share is used."""
-        if self.share_used(now_s):
-            return FAIR_FLOOR
-        allows = math.floor(self.left_s(now_s) / self.pair_seconds())
-        still = max(1, sum(1 for name in self.to_come if not self.is_covered(name)))
-        bound = BOUND_PRESENTING if area == PRESENTING else BOUND_OTHER
-        return min(bound, max(FAIR_FLOOR, allows // still))
+        """Ruling 28: an area opened has its full bound (ruling 24), or the questions her time still allows when that
+        is less; 2 once her share counts as used."""
+        if self.time_counts_used(now_s):
+            return ALLOWANCE_WHEN_USED
+        return min(BOUND_PRESENTING if area == PRESENTING else BOUND_OTHER, self.questions_allowed(now_s))
 
     def bound_reached(self) -> bool:
         """Only a question she spoke counts toward the bound: not one refused, held or dropped by an alarm."""

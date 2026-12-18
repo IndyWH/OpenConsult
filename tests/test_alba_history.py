@@ -100,12 +100,12 @@ def test_ruling_26_both_calls_are_told_the_whole_time_her_share_and_the_minutes_
 
 def test_ruling_27_the_questions_her_time_allows_from_a_first_guess_of_36_seconds_then_the_pairs():
     found = made(60)                                   # her share 2,700 s
-    assert alba_history.FIRST_GUESS_S == 36.0 and found.questions_left(0) == 75     # 10 questions in 6 minutes
+    assert alba_history.FIRST_GUESS_S == 36.0 and found.questions_allowed(0) == 75     # 10 questions in 6 minutes
     found.choose(["Skin"])
     found.speak("Have you noticed any rash?", OPEN, 100.0)
     found.answered("No.", 140.0)                       # one pair of 40 s
-    assert found.questions_left(140.0) == 64
-    assert found.questions_left(2690.0) == 1           # at least one while time is left
+    assert found.questions_allowed(140.0) == 64
+    assert found.questions_allowed(2690.0) == 0 and found.time_counts_used(2690.0)     # rounded down (ruling 28)
 
 
 def test_ruling_24_a_bound_of_6_in_the_presenting_problem_and_4_in_each_other_area_spoken_questions_alone():
@@ -123,17 +123,37 @@ def test_ruling_24_a_bound_of_6_in_the_presenting_problem_and_4_in_each_other_ar
     assert found.allowance["Skin"] == 4 and (alba_history.BOUND_PRESENTING, alba_history.BOUND_OTHER) == (6, 4)
 
 
-def test_ruling_24_when_time_is_short_the_fair_share_never_fewer_than_2_and_2_once_her_share_is_used():
-    found = made(15)                                   # her share 675 s; 36 s a pair before any is measured
-    found.choose(["Skin", "Urinary", "General health", "Family history", "Medicines and allergies"])
-    assert found.allowance_at("Skin", 0.0) == 3        # 18 questions over 5 areas, rounded down
-    assert found.allowance_at("Skin", 300.0) == 2      # 10 over 5
-    assert found.allowance_at("Skin", 600.0) == 2      # 2 over 5 is 0: never fewer than 2
-    found.close_area(alba_history.NOTHING_MORE)
-    found.close_area(alba_history.NOTHING_MORE)
-    found.close_area(alba_history.NOTHING_MORE)
-    assert found.allowance_at("Family history", 0.0) == 4    # 18 over 2 is 9: the bound is smaller
-    assert found.allowance_at("Family history", 675.0) == alba_history.FAIR_FLOOR == 2      # her share used
+def test_ruling_28_at_15_minutes_6_then_told_3_areas_each_with_its_full_bound_and_her_history_ends_inside_her_share():
+    found = made(15)                                   # her share 675 s; pairs of 36 s; no time for story or signposts here
+    now = 0.0
+
+    def ask(n):
+        nonlocal now
+        for i in range(n):
+            found.speak(f"Made-up question at {now:.0f} s?", OPEN if i == 0 else CLOSED, now)
+            found.answered("A made-up answer.", now + 36.0)
+            now += 36.0
+        assert found.bound_reached()
+        found.close_area(alba_history.BOUND)
+
+    found.begin()
+    ask(6)
+    told = [pairs.area_message(found, PATIENT, now)]
+    found.choose(["Skin", "Urinary", "General health", "Family history"])
+    for _ in range(3):
+        ask(4)
+        told.append(pairs.area_message(found, PATIENT, now))
+    assert found.allowance == {alba_history.PRESENTING: 6, "Skin": 4, "Urinary": 4, "General health": 4}
+    assert "Aim to finish on time. She has time for 3 more areas." in told[0]          # 459 s left: 12 questions
+    assert "She has time for 2 more areas." in told[1] and "She has time for 1 more area." in told[2]
+    assert told[3].endswith("TIME:\n" + pairs.lay()["time_used"])                     # 27 s left: fewer than 2
+    assert "She has time" not in pairs.question_message(found, PATIENT, CLOSED, now)   # her question call is not told
+    found.choose([])
+    found.end(alba_history.FINISHED, now)
+    assert now == 648.0 < found.share_s and found.ended_after_share is False
+    # 2 or 3 questions allowed make 1 area; fewer than 2 count her share as used, and an area then has 2.
+    assert found.areas_allowed(675 - 72) == found.areas_allowed(675 - 108) == 1 and found.allowance_at("Skin", 675 - 71) == 2
+    assert found.allowance_at("Skin", 675 - 108) == 3 and not hasattr(alba_history, "FAIR_FLOOR")   # gone, not off (R31)
 
 
 def test_D42_the_wall_is_the_whole_intended_time():
