@@ -154,6 +154,7 @@ class Interview:
         self.alarms: list[dict] = []
         self.replies: list[dict] = []
         self.dropped_areas: list[list[str]] = []
+        self.area_due = False             # the bound closed an area after an answer: the area call comes next
 
     # ----------------------------------------------------------- one call
 
@@ -279,15 +280,16 @@ class Interview:
         self.now += seconds_of(hand_over)
         return self._whole(hand_over, ended_at)
 
-    def _areas(self) -> bool:
+    def _areas(self, stored: dict | None = None) -> bool:
         """The area call, made when an area closes; False when the history ends (9.7; ruling 25; the drafts of
         the plan, item 3): an empty list, or every area of it covered, finishes her history."""
         while True:
-            stored = self._one("area", pairs.area_message(self.history, self.patient, self.now))
+            stored = stored or self._one("area", pairs.area_message(self.history, self.patient, self.now))
             if not stored["ok"]:
                 if self.history.area_failed():
                     self.history.end(alba_history.AREA_FAILED, self.now)
                     return False
+                stored = None
                 continue
             areas = list(stored["answer"].get("areas") or [])
             self.dropped_areas.append(self.history.choose(areas))
@@ -299,6 +301,8 @@ class Interview:
     def _slot(self, with_alarm: bool) -> bool:
         """One question call, with the alarm after an answer; True when a question was spoken and answered, so the
         next call goes with the alarm."""
+        if self.area_due:
+            return self._area_after_answer()
         kind = self.history.kind_due(self.now)
         user = pairs.question_message(self.history, self.patient, kind, self.now)
         if not with_alarm:
@@ -340,7 +344,21 @@ class Interview:
         reply = self._patient(line)
         self.now += seconds_of(signpost) + max(PAIR_S, seconds_of(question) + seconds_of(reply) + TURN_WAIT_S)
         self.history.answered(reply, self.now)
+        if self.history.bound_reached():              # closed by code, with no question call (ruling 24)
+            self.history.close_area(alba_history.BOUND)
+            self.area_due = True
         return True
+
+    def _area_after_answer(self) -> bool:
+        """The bound closed the area after an answer: the alarm for that answer goes together with the area call
+        (R30), then the assessment; a pause here drops nothing, as no question waits. Her next question goes alone."""
+        self.area_due = False
+        alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
+        alarm, area = self._two(("alarm", alarm_text), ("area", pairs.area_message(self.history, self.patient, self.now)))
+        self._alarm_pauses(alarm)
+        self._settle(alarm, self._one("assessment", assessment_text))
+        self._areas(area)
+        return False
 
     def _failed_try(self) -> bool:
         """Two failed tries in a slot close the area, not her history, and the area call is made (ruling 23)."""
@@ -356,7 +374,7 @@ class Interview:
                 "intended_s": found.intended_s, "share_s": found.share_s, "invitation": words.INVITATION,
                 "story": found.story, "chosen": found.chosen, "dropped_areas": self.dropped_areas,
                 "covered": [{"area": area, "opened": opened, "closed": found.closed_how.get(area)}
-                            for area, opened in found.covered],
+                            for area, opened in found.covered], "allowance": found.allowance,
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
                 "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
                 "listed": found.listed, "alarms": self.alarms, "replies": self.replies,

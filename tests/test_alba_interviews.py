@@ -167,6 +167,18 @@ def test_ruling_23_two_failed_tries_close_the_area_and_the_area_call_is_made(ben
     assert len(engine.calls_for("alba_area")) == 1 and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
 
 
+def test_ruling_24_the_bound_closes_the_area_with_no_question_call_and_the_alarm_goes_with_the_area_call(bench):
+    six = [Q1, Q2, Q3, Q4, "What were you doing when the made-up ache began?", "Who else at home has the made-up ache?"]
+    script = {"teaching_patient": [said("A made-up story.")] + [said("A made-up answer.")] * 6,
+              "alba_area": [areas()], "alba_question": [asked(q) for q in six]}
+    whole, engine, writer = bench(script)
+    assert [p["question"] for p in whole["pairs"]] == six and len(engine.calls_for("alba_question")) == 6
+    assert whole["covered"] == [{"area": PRESENTING, "opened": True, "closed": "bound"}] and whole["allowance"] == {PRESENTING: 6}
+    last = labels(writer)[-3:]
+    assert [name.split("-")[1] for name in last] == ["alarm", "area", "assessment"]
+    assert writer.read(PLAN.id, last[1])["together"] == "alarm" and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
+
+
 def test_one_file_a_call_never_written_over_and_a_stopped_bench_sends_only_what_has_no_file(bench):
     first, _, writer = bench(one_question())
     again, engine, _ = bench(None, writer=writer)

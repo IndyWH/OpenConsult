@@ -24,11 +24,14 @@ FIRST_GUESS_S = 36.0          # the seconds of a pair before any is measured: 10
 FAILURES_PER_SLOT = 2         # a ceiling: the second failed try closes the area (9.2, step 4; ruling 23)
 HOLDS_PER_SLOT = 3            # a ceiling: so many holds in one slot close the area, so nothing goes round without end
 AREA_FAILURES = 2             # a ceiling: the area call failing twice hands over
+FAIR_FLOOR = 2                # an area's fair share is never fewer, and is this once her share is used (ruling 24, a draft)
+# The owner's bound on the questions she speaks in an area (ruling 24).
+BOUND_PRESENTING, BOUND_OTHER = 6, 4
 
 OPEN, CLOSED = "open", "closed"
 FINISHED, WALL, AREA_FAILED = "finished", "wall", "area_failed"
 # How an area closed, kept for the doctor and the bench.
-NOTHING_MORE, TWO_FAILED, THREE_HOLDS = "nothing_more", "two_failed", "three_holds"
+NOTHING_MORE, TWO_FAILED, THREE_HOLDS, BOUND = "nothing_more", "two_failed", "three_holds", "bound"
 PRESENTING = "The presenting problem in detail"
 
 
@@ -70,6 +73,7 @@ class History:
         self.to_come: list[str] = []
         self.covered: list[tuple[str, bool]] = []    # (area, opened)
         self.closed_how: dict[str, str] = {}      # area: how it closed
+        self.allowance: dict[str, int] = {}       # area: the questions she may speak in it, set when it is opened
         self.pairs: list[Pair] = []
         self.barred: list[str] = []              # refused and held questions, the whole history
         self.held: list[str] = []
@@ -147,6 +151,21 @@ class History:
     def questions_left(self, now_s: float) -> int:
         return max(1, math.floor(self.left_s(now_s) / self.pair_seconds()))
 
+    def allowance_at(self, area: str, now_s: float) -> int:
+        """Ruling 24: the smaller of the area's bound and its fair share, the questions her time still allows over
+        the areas still to come, this one counted, rounded down and never fewer than 2; 2 once her share is used."""
+        if self.share_used(now_s):
+            return FAIR_FLOOR
+        allows = math.floor(self.left_s(now_s) / self.pair_seconds())
+        still = max(1, sum(1 for name in self.to_come if not self.is_covered(name)))
+        bound = BOUND_PRESENTING if area == PRESENTING else BOUND_OTHER
+        return min(bound, max(FAIR_FLOOR, allows // still))
+
+    def bound_reached(self) -> bool:
+        """Only a question she spoke counts toward the bound: not one refused, held or dropped by an alarm."""
+        area = self.current
+        return area in self.allowance and sum(1 for pair in self.pairs if pair.area == area) >= self.allowance[area]
+
     def kind_due(self, now_s: float) -> str:
         """Open first in each area, then closed (ruling 2); closed only under a fifth of her share left."""
         if self.left_s(now_s) < CLOSED_UNDER * self.share_s:
@@ -195,6 +214,8 @@ class History:
     def speak(self, question: str, kind: str, now_s: float, verdict: questions.Verdict | None = None) -> Pair:
         """She speaks the question, with the signpost when it opens an area; the pair waits for its answer."""
         pair = Pair(len(self.pairs) + 1, question, self.current or "", kind, self.signpost(), now_s)
+        if pair.area not in self.allowance:                 # the moment the area is opened
+            self.allowance[pair.area] = self.allowance_at(pair.area, now_s)
         self.attempt(question, "spoken", kind, verdict)
         self.pairs.append(pair)
         self._new_slot()

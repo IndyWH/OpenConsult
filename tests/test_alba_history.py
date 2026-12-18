@@ -108,6 +108,34 @@ def test_ruling_27_the_questions_her_time_allows_from_a_first_guess_of_36_second
     assert found.questions_left(2690.0) == 1           # at least one while time is left
 
 
+def test_ruling_24_a_bound_of_6_in_the_presenting_problem_and_4_in_each_other_area_spoken_questions_alone():
+    found = made(60)
+    found.begin()
+    found.attempt("Is it bad?", "refused", OPEN, found.judge("Is it bad?"))   # refused: does not count
+    for n in range(6):
+        assert not found.bound_reached()
+        found.speak(f"Made-up question {n}?", OPEN if n == 0 else CLOSED, 40.0 * n)
+        found.answered("Made-up answer.", 40.0 * n + 36.0)
+    assert found.allowance == {alba_history.PRESENTING: 6} and found.bound_reached()
+    found.close_area(alba_history.BOUND)
+    found.choose(["Skin", "Urinary"])
+    found.speak("Have you noticed any made-up rash?", OPEN, 300.0)
+    assert found.allowance["Skin"] == 4 and (alba_history.BOUND_PRESENTING, alba_history.BOUND_OTHER) == (6, 4)
+
+
+def test_ruling_24_when_time_is_short_the_fair_share_never_fewer_than_2_and_2_once_her_share_is_used():
+    found = made(15)                                   # her share 675 s; 36 s a pair before any is measured
+    found.choose(["Skin", "Urinary", "General health", "Family history", "Medicines and allergies"])
+    assert found.allowance_at("Skin", 0.0) == 3        # 18 questions over 5 areas, rounded down
+    assert found.allowance_at("Skin", 300.0) == 2      # 10 over 5
+    assert found.allowance_at("Skin", 600.0) == 2      # 2 over 5 is 0: never fewer than 2
+    found.close_area(alba_history.NOTHING_MORE)
+    found.close_area(alba_history.NOTHING_MORE)
+    found.close_area(alba_history.NOTHING_MORE)
+    assert found.allowance_at("Family history", 0.0) == 4    # 18 over 2 is 9: the bound is smaller
+    assert found.allowance_at("Family history", 675.0) == alba_history.FAIR_FLOOR == 2      # her share used
+
+
 def test_D42_the_wall_is_the_whole_intended_time():
     found = made(15)
     assert not found.at_wall(899.0) and found.at_wall(900.0) and found.share_used(675.0)

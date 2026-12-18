@@ -84,7 +84,7 @@ def seconds(calls: dict) -> dict:
     every = [c for found in calls.values() for c in found]
     together = [c for c in every if c["kind"] == "question" and c.get("together") == "alarm"]
     alone = [c for c in every if c["kind"] == "question" and c.get("together") is None]
-    alarms_beside = [c for c in every if c["kind"] == "alarm" and c.get("together") == "question"]
+    alarms_beside = [c for c in every if c["kind"] == "alarm" and c.get("together") in ("question", "area")]
     late = [c for c in alarms_beside if c["wall_ms"] > 2000]
     by_kind = {kind: stats([c["wall_ms"] for c in every if c["kind"] == kind])
                for kind in ("alarm", "assessment", "area", "question", "patient")}
@@ -101,14 +101,15 @@ def seconds(calls: dict) -> dict:
 
 
 def slot_waits(calls: dict) -> list[int]:
-    """P4: from an answer to the next question fit to speak, every call of the wait added up: the alarm and the
-    question sent together once, and each question call and area call after them; not the assessment, which runs
-    beside her, nor the pass on the story, which stands for the passes while the story is told."""
+    """P4: from an answer to the next question fit to speak, every call of the wait added up: the alarm sent
+    together with her question call, or with the area call when the bound closed the area (ruling 24), and each
+    question call and area call after them; not the assessment, which runs beside her, nor the pass on the story,
+    which stands for the passes while the story is told."""
     waits = []
     for found in calls.values():
         by_answer: dict[int, int] = {}
         for c in found:
-            if c["kind"] == "question" and c.get("together") == "alarm":
+            if c["kind"] in ("question", "area") and c.get("together") == "alarm":
                 by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + (c.get("both_ms") or c["wall_ms"])
             elif c["kind"] in ("question", "area") and c.get("together") is None and c["after_answer"] > 0:
                 by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + c["wall_ms"]
