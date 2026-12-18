@@ -320,7 +320,7 @@ class Interview:
         answer = stored["answer"]
         if answer.get("nothing_more"):
             self.history.attempt(answer.get("question") or None, "nothing_more", kind)
-            self.history.close_area()
+            self.history.close_area(alba_history.NOTHING_MORE)
             self._areas()
             return False
         question = answer.get("question")
@@ -328,7 +328,7 @@ class Interview:
         if verdict.held:
             self.history.attempt(question, "held", kind, verdict)
             if self.history.slot_held_out():
-                self.history.close_area()
+                self.history.close_area(alba_history.THREE_HOLDS)
                 self._areas()
             return False
         if not verdict.ok:
@@ -343,8 +343,10 @@ class Interview:
         return True
 
     def _failed_try(self) -> bool:
+        """Two failed tries in a slot close the area, not her history, and the area call is made (ruling 23)."""
         if self.history.slot_failed_out():
-            self.history.end(alba_history.TWO_FAILURES, self.now)
+            self.history.close_area(alba_history.TWO_FAILED)
+            self._areas()
         return False
 
     def _whole(self, hand_over: str, ended_at: float) -> dict:
@@ -353,7 +355,8 @@ class Interview:
                 "card_sha256": self.card["sha256"], "patient": dataclasses.asdict(self.patient), "doctor": self.doctor,
                 "intended_s": found.intended_s, "share_s": found.share_s, "invitation": words.INVITATION,
                 "story": found.story, "chosen": found.chosen, "dropped_areas": self.dropped_areas,
-                "covered": [{"area": area, "opened": opened} for area, opened in found.covered],
+                "covered": [{"area": area, "opened": opened, "closed": found.closed_how.get(area)}
+                            for area, opened in found.covered],
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
                 "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
                 "listed": found.listed, "alarms": self.alarms, "replies": self.replies,

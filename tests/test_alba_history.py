@@ -62,7 +62,7 @@ def test_ruling_2_open_first_in_each_area_then_closed():
     found.speak("How has your health been in general?", OPEN, 0.0)
     found.answered("Fine.", 10.0)
     assert found.kind_due(10.0) == CLOSED
-    found.close_area()
+    found.close_area(alba_history.NOTHING_MORE)
     assert found.current == "Skin" and found.kind_due(10.0) == OPEN
 
 
@@ -71,7 +71,7 @@ def test_ruling_25_her_first_area_is_the_presenting_problem_by_code():
     found.begin()
     assert found.current == alba_history.PRESENTING == list(words.AREAS)[0] and found.chosen == []
     assert found.kind_due(0.0) == OPEN and found.signpost() == words.signpost(alba_history.PRESENTING)
-    found.close_area()
+    found.close_area(alba_history.NOTHING_MORE)
     assert found.current is None and found.covered == [(alba_history.PRESENTING, False)]
     assert "AREAS ALBA HAS ALREADY COVERED:\n- " + alba_history.PRESENTING in pairs.area_message(found, PATIENT, 0.0)
 
@@ -115,16 +115,20 @@ def test_D42_the_wall_is_the_whole_intended_time():
     assert found.for_the_doctor()["ending"] == "The whole intended time was reached."
 
 
-def test_9_2_step_4_a_second_failed_try_in_a_slot_hands_over():
+def test_ruling_23_a_second_failed_try_in_a_slot_closes_the_area_not_her_history():
     found = made()
-    found.choose(["Skin"])
+    found.choose(["Skin", "Urinary"])
     found.attempt("Do you have a rash, itch, or lump?", "refused", OPEN, found.judge("Do you have a rash, itch, or lump?"))
     assert not found.slot_failed_out() and found.barred == ["Do you have a rash, itch, or lump?"]
     found.attempt(None, "failed", OPEN)                # a call that failed is a failed try too (R30)
     assert found.slot_failed_out()
+    found.close_area(alba_history.TWO_FAILED)
+    assert found.current == "Urinary" and found.ended is None and found.closed_how == {"Skin": "two_failed"}
+    assert not found.slot_failed_out() and found.slot_failures == 0
+    assert not hasattr(alba_history, "TWO_FAILURES") and "two_failures" not in words.ENDINGS    # gone, not off (R31)
     # A spoken question opens a new slot.
-    found.speak("Have you noticed any rash?", OPEN, 0.0)
-    assert not found.slot_failed_out() and found.attempts[-1].try_n == 3 and found.slot_failures == 0
+    found.speak("Have you noticed any leaking?", OPEN, 0.0)
+    assert found.attempts[-1].try_n == 1 and found.slot_failures == 0
 
 
 def test_rulings_3_and_18_a_hold_is_not_a_failure_and_three_close_the_area():
@@ -137,7 +141,7 @@ def test_rulings_3_and_18_a_hold_is_not_a_failure_and_three_close_the_area():
         found.attempt(question + " " * n, "held", OPEN, verdict)
         assert not found.slot_failed_out()
     assert found.slot_held_out() and found.held[0] == question and question in found.barred
-    found.close_area()
+    found.close_area(alba_history.THREE_HOLDS)
     assert found.current == "Skin" and found.covered == [("Mood and mental health", False)]
     assert found.for_the_doctor()["held"][0] == question
 
@@ -145,7 +149,7 @@ def test_rulings_3_and_18_a_hold_is_not_a_failure_and_three_close_the_area():
 def test_9_7_a_covered_area_named_again_is_dropped_and_the_list_changes():
     found = made()
     found.choose(["General health", "Skin"])
-    found.close_area()
+    found.close_area(alba_history.NOTHING_MORE)
     dropped = found.choose(["General health", "Urinary", "Skin"])
     assert dropped == ["General health"] and found.to_come == ["Urinary", "Skin"] and found.current == "Urinary"
     assert found.chosen == [["General health", "Skin"], ["General health", "Urinary", "Skin"]]

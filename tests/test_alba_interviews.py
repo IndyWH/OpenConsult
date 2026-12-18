@@ -158,12 +158,13 @@ def test_9_7_the_area_call_failing_twice_hands_over(bench):
     assert whole["for_the_doctor"]["ended"] == alba_history.AREA_FAILED and len(engine.calls_for("alba_area")) == 2
 
 
-def test_9_2_step_4_two_failed_tries_of_a_slot_hand_over(bench):
-    script = {"teaching_patient": [said("A made-up story.")],
+def test_ruling_23_two_failed_tries_close_the_area_and_the_area_call_is_made(bench):
+    script = {"teaching_patient": [said("A made-up story.")], "alba_area": [areas()],
               "alba_question": [asked("Tell me about the made-up ache"), "not the form"]}
-    whole, _, _ = bench(script)
-    assert whole["for_the_doctor"]["ended"] == alba_history.TWO_FAILURES
+    whole, engine, _ = bench(script)
     assert [a["outcome"] for a in whole["attempts"]] == ["refused", "failed"]
+    assert whole["covered"] == [{"area": PRESENTING, "opened": False, "closed": "two_failed"}]
+    assert len(engine.calls_for("alba_area")) == 1 and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
 
 
 def test_one_file_a_call_never_written_over_and_a_stopped_bench_sends_only_what_has_no_file(bench):

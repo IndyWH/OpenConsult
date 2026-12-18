@@ -21,12 +21,14 @@ ALBA_SHARE = 0.75
 # Drafts of run 12b, each named in the gate file's table of thresholds:
 CLOSED_UNDER = 0.2            # closed questions only, even first in an area, under a fifth of her share left (ruling 2)
 FIRST_GUESS_S = 36.0          # the seconds of a pair before any is measured: 10 questions in 6 minutes (ruling 27)
-FAILURES_PER_SLOT = 2         # a ceiling: the second failed try hands over (9.2, step 4)
+FAILURES_PER_SLOT = 2         # a ceiling: the second failed try closes the area (9.2, step 4; ruling 23)
 HOLDS_PER_SLOT = 3            # a ceiling: so many holds in one slot close the area, so nothing goes round without end
 AREA_FAILURES = 2             # a ceiling: the area call failing twice hands over
 
 OPEN, CLOSED = "open", "closed"
-FINISHED, WALL, TWO_FAILURES, AREA_FAILED = "finished", "wall", "two_failures", "area_failed"
+FINISHED, WALL, AREA_FAILED = "finished", "wall", "area_failed"
+# How an area closed, kept for the doctor and the bench.
+NOTHING_MORE, TWO_FAILED, THREE_HOLDS = "nothing_more", "two_failed", "three_holds"
 PRESENTING = "The presenting problem in detail"
 
 
@@ -67,6 +69,7 @@ class History:
         self.chosen: list[list[str]] = []        # each area call's list, as it came, in order
         self.to_come: list[str] = []
         self.covered: list[tuple[str, bool]] = []    # (area, opened)
+        self.closed_how: dict[str, str] = {}      # area: how it closed
         self.pairs: list[Pair] = []
         self.barred: list[str] = []              # refused and held questions, the whole history
         self.held: list[str] = []
@@ -115,10 +118,11 @@ class History:
         self.to_come = [PRESENTING]
         self._new_slot()
 
-    def close_area(self) -> None:
+    def close_area(self, how: str) -> None:
         area = self.current
         if area is not None:
             self.covered.append((area, self.opened(area)))
+            self.closed_how[area] = how
         self._new_slot()
 
     def not_reached(self) -> list[str]:

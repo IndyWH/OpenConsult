@@ -51,7 +51,6 @@ def hand_over(doctor: str) -> str:
 ENDINGS = {
     "finished": "Every area chosen was covered, and the area call chose no more.",
     "wall": "The whole intended time was reached.",
-    "two_failures": "Her question could not be made twice in a row.",
     "area_failed": "The area call failed twice.",
 }
 

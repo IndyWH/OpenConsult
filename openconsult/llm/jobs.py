@@ -128,8 +128,8 @@ JOBS = {
     "alba_question": Job(
         name="alba_question", prompt="alba_question", form="alba_question", frames=("alba_question",),
         max_tokens=300, timeout_s=15.0,
-        on_failure="Alba asks for her question once more; if that fails too, she hands over to the doctor, with the "
-                   "areas not reached and the questions held for the doctor.",
+        on_failure="Alba asks for her question once more; if that fails too, the area she is in is closed and she "
+                   "moves on to the next (ruling 23).",
     ),
     # The note (15.10, The note): the transcript alone, no patient line (D3).
     "note": Job(
