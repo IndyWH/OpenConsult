@@ -17,7 +17,8 @@ EIGHT = {
     "alba_question.form": ("alba_question.form.json", "a12344c1ac258dc642736a40c755ba3970157ea75887e5f3b24975ae628f6d3f"),
     "alba_question.form.question_first": ("alba_question.form.question_first.json",
                                           "99ac1b39b4ec4f37b078958fbe09d8c3afaeaac19d6fa1bc886c7f5f52f2c60b"),
-    "alba.layout": ("alba.layout.json", "b6b853cb711a8b8999a2c21786a39f6a7ac6ae3efd392232ff10ead8a51afcab"),
+    # The layout as the owner's ruling 26 of 18 Dec 2026 gives it (mail 3 of run 12b), in place of the first one.
+    "alba.layout": ("alba.layout.json", "6613fe9228f146fa1b9f1320f45f592533e7fbdd163c15957b0f503ea7ccdd77"),
 }
 
 
@@ -35,8 +36,8 @@ def test_15_16_ruling_17_the_eight_files_are_the_approved_bytes_and_the_second_f
     assert list(plain["properties"]) == plain["required"] == ["reasoning", "nothing_more", "question"]
     # The layout holds every pattern by which a part is written into the two frames.
     assert sorted(loader.layout("alba")) == ["area", "barred", "condition", "empty", "kind_closed", "kind_open",
-                                             "pair", "pair_in_transcript", "pair_no_answer", "time_area",
-                                             "time_question", "time_used"]
+                                             "pair", "pair_in_transcript", "pair_no_answer", "passed_many",
+                                             "passed_one", "time", "time_used"]
     assert loader.frame("alba_area").count("{") == 5 and loader.frame("alba_question").count("{") == 7
 
 

@@ -41,12 +41,14 @@ def _conditions(history: History, patterns: dict) -> str:
     return _rows([fill_once(patterns["condition"], condition=name) for name in history.newest], patterns)
 
 
-def _time(history: History, patterns: dict, now_s: float, call: str) -> str:
+def _time(history: History, patterns: dict, now_s: float) -> str:
+    """The owner's line on time, the same for both calls (ruling 26): the whole time, her share in whole minutes
+    rounded down, and the whole minutes passed since the invitation; no count of questions is told to a model."""
     if history.share_used(now_s):
         return patterns["time_used"]
-    if call == "area":
-        return fill_once(patterns["time_area"], minutes=history.minutes_left(now_s))
-    return fill_once(patterns["time_question"], minutes=history.minutes_left(now_s), questions=history.questions_left(now_s))
+    minutes = int(now_s // 60)
+    passed = patterns["passed_one"] if minutes == 1 else fill_once(patterns["passed_many"], minutes=minutes)
+    return fill_once(patterns["time"], total=int(history.intended_s // 60), share=int(history.share_s // 60), passed=passed)
 
 
 def _sent(message: str, patient: Patient, background: str | None) -> str:
@@ -59,7 +61,7 @@ def area_message(history: History, patient: Patient, now_s: float, background: s
     covered = _rows([fill_once(patterns["area"], area=area) for area, _ in history.covered], patterns)
     return _sent(fill_once(loader.frame("alba_area"), story=_story(history, patterns), pairs=pairs_text(history, patterns),
                            conditions=_conditions(history, patterns), covered=covered,
-                           time=_time(history, patterns, now_s, "area")), patient, background)
+                           time=_time(history, patterns, now_s)), patient, background)
 
 
 def question_message(history: History, patient: Patient, kind: str, now_s: float, background: str | None = None) -> str:
@@ -70,7 +72,7 @@ def question_message(history: History, patient: Patient, kind: str, now_s: float
                            pairs=pairs_text(history, patterns), barred=barred, conditions=_conditions(history, patterns),
                            area=history.current or patterns["empty"],
                            kind=patterns["kind_closed" if kind == CLOSED else "kind_open"],
-                           time=_time(history, patterns, now_s, "question")), patient, background)
+                           time=_time(history, patterns, now_s)), patient, background)
 
 
 def pair_line(question: str) -> str:

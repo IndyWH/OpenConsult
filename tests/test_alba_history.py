@@ -43,8 +43,8 @@ def test_R11_the_two_calls_open_with_the_patient_line_and_are_built_from_the_fra
     assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A" in area and "AREAS ALBA HAS ALREADY COVERED:\n(none)" in area
     assert "QUESTIONS ALBA MAY NOT ASK:\n(none)" in question and "THE AREA ALBA IS IN NOW:\nGeneral health" in question
     assert "THE KIND OF QUESTION DUE:\nOPEN" in question
-    assert "TIME:\nAlba has about 11 minutes for all her questions." in area
-    assert "TIME:\nAbout 11 minutes are left, enough for about 33 more questions." in question
+    line = "TIME:\nThis is a 15 minute consultation. Alba has 11 minutes of it for her questions, and 0 minutes have passed."
+    assert line in area and line in question
     # With the patient line and the frame taken away, nothing is left that the layout did not write.
     body = question.split("\n\n", 1)[1]
     for slot in ("story", "pairs", "barred", "conditions", "area", "kind", "time"):
@@ -74,17 +74,28 @@ def test_ruling_2_closed_only_under_a_fifth_of_her_share():
     assert alba_history.CLOSED_UNDER == 0.2
 
 
-def test_9_8_the_time_lines_minutes_and_questions():
+@pytest.mark.parametrize("minutes, share", [(15, 11), (30, 22), (45, 33), (60, 45)])
+def test_ruling_26_both_calls_are_told_the_whole_time_her_share_and_the_minutes_passed(minutes, share):
+    found = made(minutes)
+    found.choose(["Skin"])
+    for now_s, passed in ((0.0, "0 minutes have passed"), (119.0, "1 minute has passed"), (395.0, "6 minutes have passed")):
+        line = (f"TIME:\nThis is a {minutes} minute consultation. Alba has {share} minutes of it for her questions, "
+                f"and {passed}. Aim to finish on time.")
+        assert line in pairs.area_message(found, PATIENT, now_s) and line in pairs.question_message(found, PATIENT, OPEN, now_s)
+    patterns = pairs.lay()
+    assert pairs.question_message(found, PATIENT, CLOSED, found.share_s).endswith("TIME:\n" + patterns["time_used"])
+    assert pairs.area_message(found, PATIENT, found.share_s).endswith("TIME:\n" + patterns["time_used"])
+    assert "{questions}" not in str(patterns) and "more questions" not in str(patterns)   # no count of questions told
+
+
+def test_9_8_the_questions_her_time_allows_from_the_pairs_so_far():
     found = made(60)                                   # her share 2,700 s
-    assert found.minutes_left(0) == 45 and found.questions_left(0) == 135      # the first guess, 20 s a pair
+    assert found.questions_left(0) == 135              # the first guess, 20 s a pair
     found.choose(["Skin"])
     found.speak("Have you noticed any rash?", OPEN, 100.0)
     found.answered("No.", 140.0)                       # one pair of 40 s
-    assert found.minutes_left(140.0) == 43 and found.questions_left(140.0) == 64
-    assert found.minutes_left(2690.0) == 1 and found.questions_left(2690.0) == 1   # at least one while time is left
-    patterns = pairs.lay()
-    assert pairs.question_message(found, PATIENT, CLOSED, 2700.0).endswith("TIME:\n" + patterns["time_used"])
-    assert pairs.area_message(found, PATIENT, 2700.0).endswith("TIME:\n" + patterns["time_used"])
+    assert found.questions_left(140.0) == 64
+    assert found.questions_left(2690.0) == 1           # at least one while time is left
 
 
 def test_D42_the_wall_is_the_whole_intended_time():

@@ -7,8 +7,9 @@
   "barred": "- {question}",
   "kind_open": "OPEN",
   "kind_closed": "CLOSED",
-  "time_area": "Alba has about {minutes} minutes for all her questions.",
-  "time_question": "About {minutes} minutes are left, enough for about {questions} more questions.",
+  "time": "This is a {total} minute consultation. Alba has {share} minutes of it for her questions, and {passed}. Aim to finish on time.",
+  "passed_one": "1 minute has passed",
+  "passed_many": "{minutes} minutes have passed",
   "time_used": "Alba's time is used. She may go on only for a question that matters to this patient's safety.",
   "pair_in_transcript": "[Alba, a computer voice, asked the patient: {question}]"
 }

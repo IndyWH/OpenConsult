@@ -133,9 +133,6 @@ class History:
         done = [pair.seconds for pair in self.pairs if pair.seconds is not None]
         return sum(done) / len(done) if done else FIRST_GUESS_S
 
-    def minutes_left(self, now_s: float) -> int:
-        return max(1, round(self.left_s(now_s) / 60))
-
     def questions_left(self, now_s: float) -> int:
         return max(1, math.floor(self.left_s(now_s) / self.pair_seconds()))
 
