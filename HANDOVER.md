@@ -4,6 +4,38 @@ The record for OpenConsult v2: decisions and measurements, newest first.
 It stays under 500 lines. Older entries move to HANDOVER_ARCHIVE.md.
 The spec is V2_SPEC.md. The record for v1 is the HANDOVER.md on the main branch.
 
+## Run 12a: the sign a speaker has finished, the short answer, the silence (17 to 18 Dec 2026)
+
+Measured by file alone. No sound, nothing of the app changed, nothing of auto mode built. Two commits: the spec
+(2b541e3) and the stage prompt (c753807). Gate file: LOGS/STAGE12A_GATE.md. Awaiting the owner's ruling on the sign.
+
+- The sign (Nemotron, files spaced; the mark: early in 5 of 100 or fewer). Patient turns by people (99):
+  - Quickest fit: the room quiet for 1.5 s (1 early).
+  - Quiet 1.2 s with the words unchanged: 0 early, 2.1 s in the middle.
+  - The written line of today: 2 early, 3.3 s in the middle.
+- The sign for the doctor's turns by people (98): the quickest fit is quiet 2.0 s (1 early). Quiet 1.2 s with the words
+  unchanged: 3 early, 2.1 s.
+- Made patient turns (140): quiet 1.5 s at the mark exactly (7 early); quiet 1.2 s with the words unchanged, 3.
+- "Words read finished" cannot be judged on Nemotron: 98 of 1,110 lines end with a stop mark.
+- The short answer, 0.6 and 2.0 s after her silence, twelve answers, eight made voices:
+  - Nemotron: not written 6 of 88 and 9 of 96; "Never." lost 9 of 16.
+  - WhisperX: live 181 of 184 whole; at Stop 78 of 184 not where said, and at least 61 of 352 words gone.
+  - Ruling 6's loudness rule (two 0.1 s windows above -34 dBFS within 6 s): missed 1 of 192 at -29.1 dBFS and 13 of 192
+    at -32.8. It heard someone in 4 of 19 stretches where nobody spoke.
+- The silence after an answer (P3, 31 answers), last word to last line final:
+  - Nemotron 2.93 s; WhisperX 3.10 s.
+  - Speechmatics as today 4.92 s; at max_delay 2.0, 2.44 s; at 1.0, 1.44 s; at 0.7, 1.22 s.
+  - With max_delay 1.0 and an end-of-utterance trigger of 0.5 s: 1.42 s. The service's own end-of-utterance message
+    came 1.40 s after the last word, but 7 times inside an answer.
+  - Cloud: 39.2 min of made voices to the EU address, every setting taken.
+- Nemotron's line delay on spaced files: 2.975 s in the middle (1,110 lines), over the voices bench's mark of 2.506 s.
+
+Untrue now, as far as I read:
+- Run 11b's Nemotron line delay of 1.97 s (STAGE11B_REPORT) holds only for its as-recorded try. With the room quiet
+  after the last word the line closes at the line wait, about 3.0 s.
+- No line of V2_SPEC.md that I read is made untrue. The prompt's "about three seconds" for the written line is 3.3 s
+  by people.
+
 ## 2026-12-08. Run 11b: the stand-in patient, a test voice that answers out loud; five mends of run 11a; the answer after her first question measured
 
 Run from 6 to 8 Dec 2026 by the mailbox on Opus 5.5, twenty mails. Mail 1
