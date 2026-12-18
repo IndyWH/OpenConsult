@@ -36,7 +36,7 @@ def test_15_15_ruling_15_the_fit_check_is_first_and_its_reason_stands():
 def test_rulings_1_and_20_a_list_of_three_is_refused_a_natural_pair_passes():
     # Ruling 1's example, and a natural pair with no comma.
     assert check("Have you noticed any changes in your weight, skin, or hair?", AREA).reason == LIST
-    assert check("Have you had any nausea or vomiting?", AREA).ok
+    assert check("Have you had any made-up aching or made-up itching?", AREA).ok
     # Ruling 20: an aside is not counted; the wrong refusal and the miss Cowork named stand as the rule is.
     assert not holds_list("Have you noticed any changes in your bowel habits, such as diarrhoea or constipation?")
     assert holds_list("Have you had any sudden, severe chest pain or fainting?")
@@ -69,10 +69,10 @@ def test_ruling_4_guard_two_and_rule_four_give_way_in_the_two_naming_areas_alone
 
 
 def test_R28_ruling_41_a_question_she_has_spoken_is_refused_in_other_order():
-    spoken = ["Have you noticed any blood in your stools?"]
-    assert check("Any blood in your stools, have you noticed?", AREA, spoken=spoken).reason == ALREADY_ASKED
-    assert check("Have you had any blood in your stools?", AREA, spoken=spoken).reason == ALREADY_ASKED  # had = noticed
-    assert check("Have you noticed any blood in your urine?", AREA, spoken=spoken).ok
+    spoken = ["Have you noticed any made-up specks in your stools?"]
+    assert check("Any made-up specks in your stools, have you noticed?", AREA, spoken=spoken).reason == ALREADY_ASKED
+    assert check("Have you had any made-up specks in your stools?", AREA, spoken=spoken).reason == ALREADY_ASKED  # had = noticed
+    assert check("Have you noticed any made-up specks in your urine?", AREA, spoken=spoken).ok
 
 
 def test_rulings_3_and_18_a_question_about_self_harm_is_held_not_refused():
