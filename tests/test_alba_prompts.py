@@ -9,7 +9,7 @@ from openconsult.prompts import loader
 
 # The sha256 of each file's bytes, as the stage prompt of run 12b lists them.
 EIGHT = {
-    "alba_area": ("alba_area.prompt.txt", "a911a68887558a2b45776cf28439e9e8e489ae0ee33b725b5127ff4a9f07cf53"),
+    "alba_area": ("alba_area.prompt.txt", "d8c98e0b214f7cd10419a724c3dea0a6ea7409e682335ac9a7e01a15e6bf54bd"),
     "alba_area.frame": ("alba_area.frame.txt", "1c02f43b02938a368491a02ebe0962f08934af695f7e6d414571c7d06789c07c"),
     "alba_area.form": ("alba_area.form.json", "1e2544134c7bf6e1a0638fdbcfd4375cf317d928a533b364f94dbf11824e54ca"),
     "alba_question": ("alba_question.prompt.txt", "793a1c806513159290a7084db580e937fae45b34cb83d137dbf9b95d8881d23e"),

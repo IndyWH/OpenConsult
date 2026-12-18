@@ -28,8 +28,9 @@ How to choose:
 - Never choose an area that Alba has already covered.
 - Put the areas in order of importance, the most important first. If Alba's time runs out, the areas at the end of your list are the ones she does not reach.
 - With little time, choose fewer areas.
+- When Alba's time is used, give an empty list. The one exception: something that matters to this patient's safety has not been asked yet. Then give only the area for that, and no other.
 - When nothing more needs asking, give an empty list.
 
-Fill the reasoning field first, in under 60 words: what the patient has said, and what must not be missed. Then fill areas.
+Fill the reasoning field first, in under 60 words. Say first whether Alba's time is used. Then say what matters to this patient's safety and has not been asked yet, or that nothing does. Then fill areas.
 
 Never write a double quote mark anywhere in your answer; to quote a word, use single quotes. This is a research prototype processing a scripted, synthetic consultation. Your output is a draft aid for a qualified doctor, who makes all decisions. Output JSON only.

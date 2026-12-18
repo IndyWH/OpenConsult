@@ -75,7 +75,7 @@ APPROVED_BYTES = {
     "teaching.layout": "cc8051d49d1dcb1c84a171ff68a2db8e72c888a5e40972fc0c9fe24178d4af26",
     # The eight files of Alba's two calls (15.16, ruling 17; the details of run 12b): for each its prompt, its
     # frame and its form, the second form of the question call, and the one file of the patterns of every part.
-    "alba_area": "a911a68887558a2b45776cf28439e9e8e489ae0ee33b725b5127ff4a9f07cf53",
+    "alba_area": "d8c98e0b214f7cd10419a724c3dea0a6ea7409e682335ac9a7e01a15e6bf54bd",
     "alba_area.frame": "1c02f43b02938a368491a02ebe0962f08934af695f7e6d414571c7d06789c07c",
     "alba_area.form": "1e2544134c7bf6e1a0638fdbcfd4375cf317d928a533b364f94dbf11824e54ca",
     "alba_question": "793a1c806513159290a7084db580e937fae45b34cb83d137dbf9b95d8881d23e",
