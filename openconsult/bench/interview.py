@@ -1,0 +1,359 @@
+"""The interview bench of run 12b (spec 9.9; 15.16, rulings 10, 17, 21 and
+22; the details of run 12b): Alba interviews the case-card patient by typed
+words, with nobody in the room and no voice. Her history is the app's own
+(alba/history.py, questions.py, pairs.py); the alarm, the assessment and
+their bookkeeping are the pass's own functions; the played patient is the
+job of teaching as it is, given part one of the card alone.
+
+The clock is made by code: 2.5 words a second for both speakers and 5 s
+for the waits of each turn, drafts. A turn is her piece, the invitation or
+a signpost and question, with the patient's reply. After the story one
+pass on it, then the area call, then the first question call alone (the
+review of the plan, P3); after each answer the alarm call and the question
+call together, then the assessment (R30; ruling 10). When the alarm fires
+nobody is there to choose: the pause is counted, the made doctor lets her
+carry on, the question dropped is made afresh, and an acknowledged alarm
+does not pause her again (R29; P2).
+
+One file a call, one file an interview, never written over: a bench that
+was stopped is carried on by the same command, which replays the stored
+replies in order and sends only what has no file. No word of an interview
+goes into the repo."""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from openconsult.alba import history as alba_history, pairs, words
+from openconsult.alba.history import History
+from openconsult.bench.writer import ResultWriter
+from openconsult.consult import cds_pass
+from openconsult.consult.messages import Patient
+from openconsult.consult.passes import FIRED, NO_ACTION, alarm_key, alarm_state
+from openconsult.llm.door import Door, Result
+from openconsult.llm.jobs import job as job_named
+from openconsult.llm.profile import Sampling
+from openconsult.llm.record import ModelCalls
+from openconsult.prompts import loader
+from openconsult.teaching import bank, frames
+
+KIND = "alba-interviews"
+# Drafts of run 12b, each in the gate file's table of thresholds.
+WORDS_PER_S = 2.5                 # the made clock, both speakers
+TURN_WAIT_S = 5.0                 # the waits of each turn
+PATIENT_TEMPERATURE = 0.5         # the played patient alone (15.16, ruling 21)
+PATIENT_MAX_TOKENS = 600          # the bench's own limit for the played patient (the review, P7); the job keeps its 300
+PATIENT_TRIES = 2                 # a failed reply is asked once more, then the pair has no written answer
+ALARM_LIMIT_MS = 2000             # the owner's ceiling of ruling 22: the longest she waits for the alarm
+DOCTOR = "Dr Example"             # a made name for the hand-over (7.1)
+CARDS = (11, 12, 13, 14, 15, 16, 17, 18)
+REASONING_FIRST, QUESTION_FIRST = "reasoning_first", "question_first"
+INTERVIEWS = "_interviews"        # the writer's folder of one file an interview
+NOT_RUN = Result("assessment", False, None, "not_run", "the assessment follows the alarm", 0, 0, None, None)
+
+
+class EngineGone(Exception):
+    """The engine did not answer: the interview stops unstored and the same command carries it on later."""
+
+
+class CardRefused(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Plan:
+    id: str
+    card: int
+    minutes: int
+    n: int
+    seed: int                     # the played patient's seed (ruling 21)
+    form: str
+    distressed: bool = False
+    trial: bool = False
+
+
+def plans() -> list[Plan]:
+    """The 51 of ruling 21: each card at 15 and 60 minutes three times, the third with the question first, and the
+    distressed patient of card 17 three times at 15 minutes, the third with the question first."""
+    found = []
+    for card in CARDS:
+        for minutes in (15, 60):
+            found += [Plan(f"c{card}-t{minutes}-n{n}", card, minutes, n, card * 1000 + minutes * 10 + n,
+                           QUESTION_FIRST if n == 3 else REASONING_FIRST) for n in (1, 2, 3)]
+        if card == 17:
+            found += [Plan(f"c17d-t15-n{n}", 17, 15, n, 17155 + n, QUESTION_FIRST if n == 3 else REASONING_FIRST, True)
+                      for n in (1, 2, 3)]
+    return found
+
+
+# The trial of the review, P6: two interviews outside the 51, one with each form.
+TRIALS = (Plan("trial-c13-t15-r", 13, 15, 1, 13999, REASONING_FIRST, trial=True),
+          Plan("trial-c13-t15-q", 13, 15, 2, 13998, QUESTION_FIRST, trial=True))
+
+
+def read_card(number: int, card_file: Path | None = None) -> dict:
+    """A card of the bank by its number, or the distressed patient's card from the log folder, held to the bank's own
+    check; read, never changed or copied."""
+    paths = [Path(card_file)] if card_file else sorted(bank.FOLDER.glob(f"card_{number}_*.json"))
+    if len(paths) != 1:
+        raise CardRefused(f"no single card {number}")
+    data = paths[0].read_bytes()
+    card = json.loads(data.decode("utf-8"))
+    if not bank.holds(card, bank.read_topics()):
+        raise CardRefused(f"{paths[0].name} does not hold to the form of a case")
+    return {"card": card, "file": paths[0].name, "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def seconds_of(text: str | None) -> float:
+    return len((text or "").split()) / WORDS_PER_S
+
+
+def stamp(door: Door) -> dict:
+    version, digest = door.identity()
+    return {"kind": KIND, "engine": door.profile.engine, "engine_version": version, "model_tag": door.profile.tag,
+            "model_digest": digest}
+
+
+def arm_differs(held: dict, door: Door) -> str | None:
+    now = stamp(door)
+    then = {key: held.get(key) for key in now}
+    return None if then == now else f"this folder holds results from {then}; the engine now reports {now}"
+
+
+def result_of(stored: dict) -> Result:
+    return Result(stored["job"], stored["ok"], stored["answer"], stored["failure"], stored["detail"], stored["call_id"],
+                  stored["wall_ms"], stored["prompt_tokens"], stored["output_tokens"])
+
+
+class Interview:
+    def __init__(self, door: Door, record: ModelCalls, writer: ResultWriter, plan: Plan, card: dict,
+                 doctor: str = DOCTOR, log: Callable = print):
+        self.door, self.record, self.writer, self.plan, self.log = door, record, writer, plan, log
+        self.card = card
+        self.scenario = card["card"]["scenario"]
+        who = self.scenario["patient"]
+        self.patient = Patient(int(who["age"]), "F" if who["sex"] == "female" else "M")
+        self.history = History(plan.minutes)
+        self.carried = cds_pass.Carried()
+        self.acknowledged: set[str] = set()
+        self.conversation: list[tuple[str, str]] = []
+        self.doctor = doctor
+        self.now = 0.0
+        self.step = 0
+        self.alarms: list[dict] = []
+        self.replies: list[dict] = []
+        self.dropped_areas: list[list[str]] = []
+
+    # ----------------------------------------------------------- one call
+
+    def _call(self, kind: str, user: str) -> Callable[[], Result]:
+        """The call of one kind, as the app sends it; the played patient alone by the bench's own values."""
+        if kind == "patient":
+            patient_job = dataclasses.replace(job_named("teaching_patient"), max_tokens=PATIENT_MAX_TOKENS)
+            sampling = Sampling(PATIENT_TEMPERATURE, self.plan.seed)
+            return lambda: self.door.ask_own(patient_job, loader.prompt(patient_job.prompt), loader.form(patient_job.form),
+                                             user, sampling)
+        if kind == "question" and self.plan.form == QUESTION_FIRST:
+            question_job = job_named("alba_question")
+            return lambda: self.door.ask_own(question_job, loader.prompt(question_job.prompt),
+                                             loader.json_file(f"{question_job.form}.form.question_first"), user)
+        job_name = {"question": "alba_question", "area": "alba_area"}.get(kind, kind)
+        return lambda: self.door.ask(job_name, user)
+
+    def _stored(self, kind: str, label: str, user: str, result: Result, **more) -> dict:
+        if result.failure == "unreachable":
+            raise EngineGone(result.detail)
+        row = self.record.get(result.call_id) or {}
+        patient = kind == "patient"
+        sampling = Sampling(PATIENT_TEMPERATURE, self.plan.seed) if patient else self.door.profile.sampling
+        return {**stamp(self.door), "interview": self.plan.id, "label": label, "kind": kind, "job": result.job,
+                "form": self.plan.form if kind == "question" else None,
+                "sampling": {"temperature": sampling.temperature, "seed": sampling.seed},
+                "max_tokens": PATIENT_MAX_TOKENS if patient else job_named(result.job).max_tokens,
+                "slot": self.history.slot, "after_answer": sum(1 for p in self.history.pairs if p.answered_at_s is not None),
+                "user": user, "request": row.get("request"), "reply": row.get("reply"), "ok": result.ok,
+                "failure": result.failure, "detail": result.detail, "answer": result.answer, "call_id": result.call_id,
+                "wall_ms": result.wall_ms, "prompt_tokens": result.prompt_tokens, "output_tokens": result.output_tokens,
+                "read_ms": row.get("read_ms"), "write_ms": row.get("write_ms"), **more}
+
+    def _name(self, kind: str) -> str:
+        self.step += 1
+        return f"{self.step:03d}-{kind}"
+
+    def _one(self, kind: str, user: str) -> dict:
+        name = self._name(kind)
+        if self.writer.exists(self.plan.id, name):
+            return self.writer.read(self.plan.id, name)
+        stored = self._stored(kind, name, user, self._call(kind, user)(), together=None)
+        self.writer.write(self.plan.id, name, stored)
+        return stored
+
+    def _two(self, first: tuple[str, str], second: tuple[str, str]) -> tuple[dict, dict]:
+        """Two calls sent at one moment on two threads, the first submitted first (R30): both stored, with the time
+        from both sent to both answered."""
+        names = [self._name(first[0]), self._name(second[0])]
+        held = [self.writer.read(self.plan.id, name) if self.writer.exists(self.plan.id, name) else None for name in names]
+        missing = [i for i, found in enumerate(held) if found is None]
+        if not missing:
+            return held[0], held[1]
+        calls = (first, second)
+        started = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = {i: pool.submit(self._call(*calls[i])) for i in missing}
+        results = {i: future.result() for i, future in futures.items()}
+        both_ms = round(1000 * (time.perf_counter() - started))
+        for i in missing:       # a call whose file was kept from a stopped run is never sent again
+            kind, user = calls[i]
+            held[i] = self._stored(kind, names[i], user, results[i], together=calls[1 - i][0],
+                                   both_ms=both_ms if len(missing) == 2 else None)
+            self.writer.write(self.plan.id, names[i], held[i])
+        return held[0], held[1]
+
+    # ------------------------------------------------------- the patient
+
+    def _patient(self, line: str) -> str | None:
+        """Her words as the doctor's line; the reply, or None when no reply was written after a second asking."""
+        user = frames.patient_message(self.scenario, list(self.conversation), line)
+        self.conversation.append(("doctor", line))
+        for _ in range(PATIENT_TRIES):
+            stored = self._one("patient", user)
+            reply = (stored["answer"] or {}).get("reply") if stored["ok"] else None
+            self.replies.append({"to": len(self.history.pairs), "ok": stored["ok"], "failure": stored["failure"],
+                                 "output_tokens": stored["output_tokens"], "facts_used": (stored["answer"] or {}).get("facts_used")})
+            if reply and str(reply).strip():
+                self.conversation.append(("patient", str(reply)))
+                return str(reply)
+        return None
+
+    # ------------------------------------------------------------ the alarm
+
+    def _settle(self, alarm: dict, assessment: dict) -> None:
+        passed = cds_pass.settle(result_of(alarm), result_of(assessment), self.carried)
+        self.carried = passed.carried
+        self.history.assessed(passed.carried.names)
+
+    def _alarm_pauses(self, alarm: dict) -> bool:
+        """P2: FIRED and NO_ACTION both pause her, each key once (R29), counted apart with the place and the state."""
+        judged = cds_pass.settle(result_of(alarm), NOT_RUN, self.carried).alarm
+        state = alarm_state(judged)
+        if state not in (FIRED, NO_ACTION):
+            return False
+        key = alarm_key(state, judged.actions)
+        fresh = key not in self.acknowledged
+        self.acknowledged.add(key)        # the made doctor acknowledges, and Alba carries on at once
+        self.alarms.append({"call": alarm["label"], "place": len(self.history.pairs), "state": state, "key": key,
+                            "paused": fresh, "late": alarm["wall_ms"] > ALARM_LIMIT_MS,
+                            "actions": [a.get("action") for a in judged.actions if isinstance(a, dict)]})
+        return fresh
+
+    # -------------------------------------------------------- the history
+
+    def run(self) -> dict:
+        reply = self._patient(words.INVITATION)
+        self.history.story = reply or ""
+        self.now += seconds_of(words.INVITATION) + seconds_of(reply) + TURN_WAIT_S
+        alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
+        alarm, assessment = self._two(("alarm", alarm_text), ("assessment", assessment_text))
+        self._alarm_pauses(alarm)
+        self._settle(alarm, assessment)
+        if self._areas(first=True):
+            with_alarm = False             # after the story the first question call goes alone (P3)
+            while self.history.ended is None:
+                if self.history.at_wall(self.now):
+                    self.history.end(alba_history.WALL, self.now)
+                    break
+                with_alarm = self._slot(with_alarm)
+        hand_over = self.history.hand_over(self.doctor)
+        ended_at = self.now
+        self.now += seconds_of(hand_over)
+        return self._whole(hand_over, ended_at)
+
+    def _areas(self, first: bool) -> bool:
+        """The area call; False when the history ends (9.7; the drafts of the plan, item 3)."""
+        while True:
+            stored = self._one("area", pairs.area_message(self.history, self.patient, self.now))
+            if not stored["ok"]:
+                if self.history.area_failed():
+                    self.history.end(alba_history.AREA_FAILED, self.now)
+                    return False
+                continue
+            areas = list(stored["answer"].get("areas") or [])
+            if first and not areas:
+                self.history.end(alba_history.NO_AREA, self.now)
+                return False
+            self.dropped_areas.append(self.history.choose(areas))
+            if self.history.current is None:
+                self.history.end(alba_history.FINISHED, self.now)
+                return False
+            return True
+
+    def _slot(self, with_alarm: bool) -> bool:
+        """One question call, with the alarm after an answer; True when a question was spoken and answered, so the
+        next call goes with the alarm."""
+        kind = self.history.kind_due(self.now)
+        user = pairs.question_message(self.history, self.patient, kind, self.now)
+        if not with_alarm:
+            return self._judged(self._one("question", user), kind)
+        alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
+        alarm, question = self._two(("alarm", alarm_text), ("question", user))
+        paused = self._alarm_pauses(alarm)
+        self._settle(alarm, self._one("assessment", assessment_text))
+        if paused and alarm["wall_ms"] <= ALARM_LIMIT_MS:
+            asked = (question["answer"] or {}).get("question") if question["ok"] else None
+            self.history.attempt(asked, "dropped", kind, self.history.judge(asked) if asked else None)
+            return False                   # the question dropped is made afresh, alone
+        return self._judged(question, kind)
+
+    def _judged(self, stored: dict, kind: str) -> bool:
+        if not stored["ok"]:
+            self.history.attempt(None, "failed", kind)
+            return self._failed_try()
+        answer = stored["answer"]
+        if answer.get("nothing_more"):
+            self.history.attempt(answer.get("question") or None, "nothing_more", kind)
+            self.history.close_area()
+            self._areas(first=False)
+            return False
+        question = answer.get("question")
+        verdict = self.history.judge(question)
+        if verdict.held:
+            self.history.attempt(question, "held", kind, verdict)
+            if self.history.slot_held_out():
+                self.history.close_area()
+                self._areas(first=False)
+            return False
+        if not verdict.ok:
+            self.history.attempt(question, "refused", kind, verdict)
+            return self._failed_try()
+        signpost = self.history.signpost()
+        line = f"{signpost} {question}" if signpost else question
+        self.history.speak(question, kind, self.now, verdict)
+        reply = self._patient(line)
+        self.now += seconds_of(line) + seconds_of(reply) + TURN_WAIT_S
+        self.history.answered(reply, self.now)
+        return True
+
+    def _failed_try(self) -> bool:
+        if self.history.slot_failed_out():
+            self.history.end(alba_history.TWO_FAILURES, self.now)
+        return False
+
+    def _whole(self, hand_over: str, ended_at: float) -> dict:
+        found = self.history
+        return {**stamp(self.door), "plan": dataclasses.asdict(self.plan), "card_file": self.card["file"],
+                "card_sha256": self.card["sha256"], "patient": dataclasses.asdict(self.patient), "doctor": self.doctor,
+                "intended_s": found.intended_s, "share_s": found.share_s, "invitation": words.INVITATION,
+                "story": found.story, "chosen": found.chosen, "dropped_areas": self.dropped_areas,
+                "covered": [{"area": area, "opened": opened} for area, opened in found.covered],
+                "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
+                "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
+                "listed": found.listed, "alarms": self.alarms, "replies": self.replies,
+                "for_the_doctor": found.for_the_doctor(), "ended_at_s": ended_at, "hand_over": hand_over,
+                "history_s": self.now, "calls": self.step}

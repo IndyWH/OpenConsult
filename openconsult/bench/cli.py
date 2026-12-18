@@ -1,7 +1,7 @@
 """The bench command, openconsult-bench (spec 15.7, 15.8, 15.9): run,
 repeat, score, figures, export and wordcheck for the language model
-bench, and speech-fetch, speech-run and speech-score for the speech
-bench. It goes through the same doors as the app. It never writes to the
+bench (export and figures in report_commands), and speech-fetch,
+speech-run and speech-score for the speech bench. It goes through the same doors as the app. It never writes to the
 app's data: its results go to the folder it is given."""
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 import openconsult
-from openconsult.bench import (alba_commands, background, export, figures, guideline_commands, letter_marks, letters, score,
-                               standin_commands, teaching_commands, wordcheck)
+from openconsult.bench import (alba_commands, background, export, guideline_commands, interview_commands, letter_marks, letters,
+                               report_commands, score, standin_commands, teaching_commands, wordcheck)
 from openconsult.bench.cases import load_cases
 from openconsult.bench.llamacpp import LlamaCppEngine
 from openconsult.bench import claude, deepinfra
@@ -259,49 +259,6 @@ def cmd_background_score(args) -> int:
         return 6
     print(background.as_markdown(marked), end="")
     return 0 if marked["held"] else 1
-
-
-def cmd_export(args) -> int:
-    """The public form: the cases, or one arm (spec 15.8)."""
-    public = Path(args.public)
-    try:
-        ResultWriter(public, forbidden=(REPO, paths.default_data_folder()))   # never straight into the repo
-        if args.arm:
-            facts = dict(item.split("=", 1) for item in args.fact or [])
-            steps = export.steps_of(Path(args.steps), args.arm) if args.steps else None
-            files = export.arm_files(args.arm, Path(args.out), Path(args.card) if args.card else None, facts, steps)
-            what = f"{args.arm}: {json.loads(files[f'arms/{args.arm}/arm.json'])['calls']} replies"
-        else:
-            files = export.case_files(Path(args.cases))
-            what = f"the cases: {len(files) - 1} files and their list"
-        total = export.publish(public, files)
-    except Refused as refused:
-        say(f"STOP: {refused}")
-        return 6
-    say(f"exported {what}, {sum(len(d) for d in files.values())} bytes; the public folder is now {total} bytes")
-    return 0
-
-
-def cmd_figures(args) -> int:
-    """The figures of the public report, by the rules of 7 Oct (spec 15.8,
-    ruling 26): from the public folder alone, or from the private result
-    folders with the same rounds file. Prints them; writes only with --out,
-    and never over a file that exists."""
-    try:
-        if args.public:
-            rounds = figures.read_rounds(Path(args.public) / "rounds.json")
-            arms = figures.public_arms(Path(args.public), rounds)
-        else:
-            rounds = figures.read_rounds(Path(args.rounds))
-            arms = {name: figures.private_arm(Path(folder)) for name, folder in (item.split("=", 1) for item in args.arm)}
-        found = figures.figures(rounds, arms)
-        if args.out:
-            figures.write(Path(args.out), found)
-    except (figures.FiguresRefused, Refused) as refused:
-        say(f"STOP: {refused}")
-        return 7
-    print(figures.as_markdown(found), end="")
-    return 0
 
 
 def cmd_wordcheck(args) -> int:
@@ -573,26 +530,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--with", required=True, help="the result folder of the arm with the background block")
     p.add_argument("--without", required=True, help="the result folder of the arm without it")
     p.add_argument("--write", required=True, help="where marks.json and marks.md go; never written over")
-    p = command("figures", cmd_figures, out=False)
-    p.add_argument("--public", help="the public folder: its rounds.json and the replies of its arms")
-    p.add_argument("--rounds", help="the rounds file, when the arms are private result folders")
-    p.add_argument("--arm", action="append", help="NAME=FOLDER, a private result folder for each arm the rounds file names")
-    p = command("export", cmd_export, out=False)
-    p.add_argument("--public", required=True, help="the public folder to write")
-    p.add_argument("--cases", help="the private folder of cases, to publish the cases")
-    p.add_argument("--arm", help="the public name of the arm in --out, to publish an arm")
-    p.add_argument("--card", help="the sampler's file")
-    p.add_argument("--steps", help="the steps file: the card is taken over the arm's own steps")
-    p.add_argument("--fact", action="append", help="KEY=VALUE, a measured fact to keep with the arm")
+    report_commands.add_report_commands(sub, command)
+    interview_commands.add_interview_commands(sub, command)
     args = parser.parse_args(argv)
     if args.command == "score" and not (args.out or args.replies):
         parser.error("score needs --out or --replies")
-    if args.command == "figures" and bool(args.public) == bool(args.rounds and args.arm):
-        parser.error("figures needs --public, or --rounds with --arm")
-    if args.command == "export" and bool(args.arm) == bool(args.cases):
-        parser.error("export needs --cases, or --arm with --out")
-    if args.command == "export" and args.arm and not args.out:
-        parser.error("export --arm needs --out")
+    report_commands.check_report_args(parser, args)
     return args.fn(args)
 
 

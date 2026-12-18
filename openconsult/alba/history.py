@@ -53,7 +53,7 @@ class Attempt:
     kind: str
     slot: int
     try_n: int
-    outcome: str                  # spoken, held, refused, failed (the call), dropped (an alarm paused her)
+    outcome: str                  # spoken, held, refused, failed (the call), dropped (an alarm paused her), nothing_more
     reason: str | None = None
     checks: dict = field(default_factory=dict)
 
@@ -104,6 +104,7 @@ class History:
             if not self.is_covered(area) and area not in kept:
                 kept.append(area)
         self.to_come = kept
+        self.area_failures = 0          # the ceiling counts the failures of one asking
         self._new_slot()
         return dropped
 

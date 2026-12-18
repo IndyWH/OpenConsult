@@ -105,6 +105,40 @@ def _gap(args, recording, pcm: bytes, data: Path, say) -> tuple[bytes, dict] | N
     return piece, extra
 
 
+def _tail(args, recording, pcm: bytes, data: Path, say) -> tuple[bytes, dict] | int:
+    """Her counting voice laid on the recording at the spans written before the run, and the microphone silenced
+    over each span with the tail given: the sound and its facts, or the code to stop with."""
+    if not args.spans:
+        say("STOP: --tail needs --spans, the list written before the run")
+        return 3
+    spans = json.loads(Path(args.spans).read_text(encoding="utf-8"))["spans"]
+    at_s = [float(s["at_s"]) for s in spans]
+    if not voice_environment.installed(data):
+        say(f"STOP: Alba's voice is not installed in {data}")
+        return 7
+    voice = WorkerVoice(data)
+    voice.start()
+    try:
+        not_ready = voice.ready()
+        if not_ready:
+            say(f"STOP: {not_ready}")
+            return 7
+        her, numbers = alba_wire.counting_voice(voice.speak, recording.rate)
+        stamp = voice.stamp
+    finally:
+        voice.close()
+    sound_s = len(her) / recording.rate
+    samples = array("h")
+    samples.frombytes(pcm)
+    mic = alba_wire.mixed(samples, recording.rate, at_s, her)
+    pcm, closed = alba_wire.silenced(mic, recording.rate, at_s, sound_s, float(args.tail))
+    extra = {"tail_s": float(args.tail), "sound_s": round(sound_s, 3), "numbers": numbers, "voice": stamp,
+             "delay_s": alba_wire.MADE_DELAY_S, "made_tail_s": alba_wire.MADE_TAIL_S, "made_tail_db": alba_wire.MADE_TAIL_DB,
+             "spans": closed, "not_zero": alba_wire.not_zero(pcm, recording.rate, closed), "spans_file": str(args.spans)}
+    say(f"her counting voice: {sound_s:.2f} s; {len(closed)} spans; samples not zero over them: {sum(extra['not_zero'])}")
+    return pcm, extra
+
+
 def cmd_alba_wire(args) -> int:
     from openconsult.bench.cli import say
     folder, data = Path(args.recordings), Path(args.data_folder)
@@ -153,34 +187,10 @@ def cmd_alba_wire(args) -> int:
         say(f"written: {writer.write(arm.name, name, result)}")
         return 5 if result["failure"] else 0
     if not args.without:
-        if not args.spans:
-            say("STOP: --tail needs --spans, the list written before the run")
-            return 3
-        spans = json.loads(Path(args.spans).read_text(encoding="utf-8"))["spans"]
-        at_s = [float(s["at_s"]) for s in spans]
-        if not voice_environment.installed(data):
-            say(f"STOP: Alba's voice is not installed in {data}")
-            return 7
-        voice = WorkerVoice(data)
-        voice.start()
-        try:
-            not_ready = voice.ready()
-            if not_ready:
-                say(f"STOP: {not_ready}")
-                return 7
-            her, numbers = alba_wire.counting_voice(voice.speak, recording.rate)
-            stamp = voice.stamp
-        finally:
-            voice.close()
-        sound_s = len(her) / recording.rate
-        samples = array("h")
-        samples.frombytes(pcm)
-        mic = alba_wire.mixed(samples, recording.rate, at_s, her)
-        pcm, closed = alba_wire.silenced(mic, recording.rate, at_s, sound_s, float(args.tail))
-        extra = {"tail_s": float(args.tail), "sound_s": round(sound_s, 3), "numbers": numbers, "voice": stamp,
-                 "delay_s": alba_wire.MADE_DELAY_S, "made_tail_s": alba_wire.MADE_TAIL_S, "made_tail_db": alba_wire.MADE_TAIL_DB,
-                 "spans": closed, "not_zero": alba_wire.not_zero(pcm, recording.rate, closed), "spans_file": str(args.spans)}
-        say(f"her counting voice: {sound_s:.2f} s; {len(closed)} spans; samples not zero over them: {sum(extra['not_zero'])}")
+        made = _tail(args, recording, pcm, data, say)
+        if isinstance(made, int):
+            return made
+        pcm, extra = made
     door = door_for(arm, data)
     try:
         result = replay.run(door, arm, recording, pcm)
