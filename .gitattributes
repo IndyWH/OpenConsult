@@ -46,5 +46,10 @@ openconsult/prompts/alba_question.form.json -text
 openconsult/prompts/alba_question.form.question_first.json -text
 openconsult/prompts/alba_question.frame.txt -text
 openconsult/prompts/alba_question.prompt.txt -text
+# The owner's lists of the checks on Alba's question (15.16, rulings 18 and 19) and the bench's list of doctor's words
+# (ruling 22) are hashed by a test: Git never changes a byte of them.
+openconsult/alba/lists/self_harm.txt -text
+openconsult/alba/lists/guard_one.txt -text
+openconsult/bench/lists/doctor_words.txt -text
 # The account Why this model is hashed byte for byte by a test (15.13, ruling 30): Git never changes a byte of it.
 openconsult/web/why_this_model.md -text
