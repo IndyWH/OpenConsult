@@ -61,9 +61,9 @@ def bench(tmp_path, clock):
 
 
 def one_question(**more):
-    """Story, one area, one question answered, then nothing more and an empty list."""
+    """Story, the presenting problem by code, one question answered, then nothing more and an empty list."""
     return {"teaching_patient": [said("A made-up story."), said("A made-up answer.")],
-            "alba_area": [areas(PRESENTING), areas()], "alba_question": [asked(Q1), ENDS], **more}
+            "alba_area": [areas()], "alba_question": [asked(Q1), ENDS], **more}
 
 
 def labels(writer, plan=PLAN):
@@ -81,11 +81,12 @@ def test_ruling_21_the_51_by_card_minutes_and_form_and_the_trial_two_outside_the
     assert not {t.id for t in interview.TRIALS} & {p.id for p in found}
 
 
-def test_p3_after_the_story_one_pass_then_the_area_call_then_the_question_alone(bench):
+def test_p3_ruling_25_after_the_story_one_pass_then_the_presenting_problem_by_code_and_her_question_alone(bench):
     whole, engine, writer = bench(one_question())
-    assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-area", "005-question", "006-patient",
-                              "007-alarm", "008-question", "009-assessment", "010-area"]
-    first = writer.read(PLAN.id, "005-question")
+    assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-question", "005-patient",
+                              "006-alarm", "007-question", "008-assessment", "009-area"]
+    first = writer.read(PLAN.id, "004-question")
+    assert "THE AREA ALBA IS IN NOW:\n" + PRESENTING in first["user"] and "OPEN" in first["user"]
     assert first["together"] is None
     assert len(engine.calls_for("alarm")) == 2 and len(engine.calls_for("assessment")) == 2
     assert whole["for_the_doctor"]["ended"] == alba_history.FINISHED
@@ -94,9 +95,9 @@ def test_p3_after_the_story_one_pass_then_the_area_call_then_the_question_alone(
 
 def test_r30_after_an_answer_the_alarm_and_her_call_go_together_then_the_assessment(bench):
     whole, engine, writer = bench(one_question())
-    alarm, question = writer.read(PLAN.id, "007-alarm"), writer.read(PLAN.id, "008-question")
+    alarm, question = writer.read(PLAN.id, "006-alarm"), writer.read(PLAN.id, "007-question")
     assert alarm["together"] == "question" and question["together"] == "alarm" and alarm["both_ms"] == question["both_ms"]
-    assert writer.read(PLAN.id, "009-assessment")["together"] is None
+    assert writer.read(PLAN.id, "008-assessment")["together"] is None
     assert words.signpost(PRESENTING) + " " + Q1 in engine.calls_for("teaching_patient")[1].user
     assert "A made-up answer." in engine.calls_for("alarm")[1].user
 
@@ -104,7 +105,7 @@ def test_r30_after_an_answer_the_alarm_and_her_call_go_together_then_the_assessm
 def test_p2_r29_an_alarm_pauses_her_once_by_its_key_and_the_question_dropped_is_made_afresh(bench):
     script = {"teaching_patient": [said("A made-up story.")] + [said("A made-up answer.")] * 4,
               "alarm": [ALARM_QUIET, ALARM_FIRES, ALARM_FIRES, ALARM_QUIET],
-              "alba_area": [areas(PRESENTING), areas()], "alba_question": [asked(Q1), asked(Q2), asked(Q3), asked(Q4), ENDS]}
+              "alba_area": [areas()], "alba_question": [asked(Q1), asked(Q2), asked(Q3), asked(Q4), ENDS]}
     whole, _, _ = bench(script)
     assert [p["question"] for p in whole["pairs"]] == [Q1, Q3, Q4]
     assert [(a["state"], a["paused"], a["place"]) for a in whole["alarms"]] == [("fired", True, 1), ("fired", False, 2)]
@@ -144,19 +145,21 @@ def test_ruling_17_the_question_first_form_is_sent_with_her_prompt_unchanged(ben
     assert engine.calls_for("alba_question")[0].form == loader.form("alba_question")
 
 
-def test_9_7_an_empty_list_at_the_first_asking_hands_over_at_once(bench):
-    whole, engine, _ = bench({"teaching_patient": [said("A made-up story.")], "alba_area": [areas()]})
-    assert whole["for_the_doctor"]["ended"] == alba_history.NO_AREA and whole["pairs"] == []
-    assert engine.calls_for("alba_question") == [] and len(engine.calls_for("alba_area")) == 1
+def test_ruling_25_the_area_call_is_first_made_when_the_presenting_problem_closes_and_an_empty_list_finishes(bench):
+    whole, engine, writer = bench(one_question())
+    assert len(engine.calls_for("alba_area")) == 1 and whole["chosen"] == [[]]
+    assert "AREAS ALBA HAS ALREADY COVERED:\n- " + PRESENTING in writer.read(PLAN.id, "009-area")["user"]
+    assert whole["for_the_doctor"]["ended"] == alba_history.FINISHED and not hasattr(alba_history, "NO_AREA")
 
 
 def test_9_7_the_area_call_failing_twice_hands_over(bench):
-    whole, engine, _ = bench({"teaching_patient": [said("A made-up story.")], "alba_area": ["not the form", "not the form"]})
+    whole, engine, _ = bench({"teaching_patient": [said("A made-up story.")], "alba_question": [ENDS],
+                              "alba_area": ["not the form", "not the form"]})
     assert whole["for_the_doctor"]["ended"] == alba_history.AREA_FAILED and len(engine.calls_for("alba_area")) == 2
 
 
 def test_9_2_step_4_two_failed_tries_of_a_slot_hand_over(bench):
-    script = {"teaching_patient": [said("A made-up story.")], "alba_area": [areas(PRESENTING)],
+    script = {"teaching_patient": [said("A made-up story.")],
               "alba_question": [asked("Tell me about the made-up ache"), "not the form"]}
     whole, _, _ = bench(script)
     assert whole["for_the_doctor"]["ended"] == alba_history.TWO_FAILURES

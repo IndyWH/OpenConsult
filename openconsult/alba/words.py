@@ -53,7 +53,6 @@ ENDINGS = {
     "wall": "The whole intended time was reached.",
     "two_failures": "Her question could not be made twice in a row.",
     "area_failed": "The area call failed twice.",
-    "no_area": "The area call chose no area after the patient's first story.",
 }
 
 VOICE_BUILDING = "Building the environment of Alba's voice in {folder}."

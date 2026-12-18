@@ -26,7 +26,8 @@ HOLDS_PER_SLOT = 3            # a ceiling: so many holds in one slot close the a
 AREA_FAILURES = 2             # a ceiling: the area call failing twice hands over
 
 OPEN, CLOSED = "open", "closed"
-FINISHED, WALL, TWO_FAILURES, AREA_FAILED, NO_AREA = "finished", "wall", "two_failures", "area_failed", "no_area"
+FINISHED, WALL, TWO_FAILURES, AREA_FAILED = "finished", "wall", "two_failures", "area_failed"
+PRESENTING = "The presenting problem in detail"
 
 
 @dataclass
@@ -107,6 +108,12 @@ class History:
         self.area_failures = 0          # the ceiling counts the failures of one asking
         self._new_slot()
         return dropped
+
+    def begin(self) -> None:
+        """After the first story and its pass her first area is the presenting problem, opened by code with no area
+        call (ruling 25); the area call is first made when it closes."""
+        self.to_come = [PRESENTING]
+        self._new_slot()
 
     def close_area(self) -> None:
         area = self.current

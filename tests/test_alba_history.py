@@ -66,6 +66,16 @@ def test_ruling_2_open_first_in_each_area_then_closed():
     assert found.current == "Skin" and found.kind_due(10.0) == OPEN
 
 
+def test_ruling_25_her_first_area_is_the_presenting_problem_by_code():
+    found = made()
+    found.begin()
+    assert found.current == alba_history.PRESENTING == list(words.AREAS)[0] and found.chosen == []
+    assert found.kind_due(0.0) == OPEN and found.signpost() == words.signpost(alba_history.PRESENTING)
+    found.close_area()
+    assert found.current is None and found.covered == [(alba_history.PRESENTING, False)]
+    assert "AREAS ALBA HAS ALREADY COVERED:\n- " + alba_history.PRESENTING in pairs.area_message(found, PATIENT, 0.0)
+
+
 def test_ruling_2_closed_only_under_a_fifth_of_her_share():
     found = made(15)                                  # her share 675 s; a fifth of it 135 s
     found.choose(["Skin"])

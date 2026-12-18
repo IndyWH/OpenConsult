@@ -10,8 +10,9 @@ owner's figure, or its words at 2.5 a second and 5 s for the turn's waits
 when that is longer (drafts); the story, a signpost and the hand-over go
 by their words. A turn is her piece, the invitation or
 a signpost and question, with the patient's reply. After the story one
-pass on it, then the area call, then the first question call alone (the
-review of the plan, P3); after each answer the alarm call and the question
+pass on it; then the presenting problem opens by code with no area call
+and the first question call goes alone (ruling 25; the review of the
+plan, P3); the area call is made each time an area closes; after each answer the alarm call and the question
 call together, then the assessment (R30; ruling 10). When the alarm fires
 nobody is there to choose: the pause is counted, the made doctor lets her
 carry on, the question dropped is made afresh, and an acknowledged alarm
@@ -266,20 +267,21 @@ class Interview:
         alarm, assessment = self._two(("alarm", alarm_text), ("assessment", assessment_text))
         self._alarm_pauses(alarm)
         self._settle(alarm, assessment)
-        if self._areas(first=True):
-            with_alarm = False             # after the story the first question call goes alone (P3)
-            while self.history.ended is None:
-                if self.history.at_wall(self.now):
-                    self.history.end(alba_history.WALL, self.now)
-                    break
-                with_alarm = self._slot(with_alarm)
+        self.history.begin()               # the presenting problem first, by code, with no area call (ruling 25)
+        with_alarm = False                 # after the story the first question call goes alone (P3)
+        while self.history.ended is None:
+            if self.history.at_wall(self.now):
+                self.history.end(alba_history.WALL, self.now)
+                break
+            with_alarm = self._slot(with_alarm)
         hand_over = self.history.hand_over(self.doctor)
         ended_at = self.now
         self.now += seconds_of(hand_over)
         return self._whole(hand_over, ended_at)
 
-    def _areas(self, first: bool) -> bool:
-        """The area call; False when the history ends (9.7; the drafts of the plan, item 3)."""
+    def _areas(self) -> bool:
+        """The area call, made when an area closes; False when the history ends (9.7; ruling 25; the drafts of
+        the plan, item 3): an empty list, or every area of it covered, finishes her history."""
         while True:
             stored = self._one("area", pairs.area_message(self.history, self.patient, self.now))
             if not stored["ok"]:
@@ -288,9 +290,6 @@ class Interview:
                     return False
                 continue
             areas = list(stored["answer"].get("areas") or [])
-            if first and not areas:
-                self.history.end(alba_history.NO_AREA, self.now)
-                return False
             self.dropped_areas.append(self.history.choose(areas))
             if self.history.current is None:
                 self.history.end(alba_history.FINISHED, self.now)
@@ -322,7 +321,7 @@ class Interview:
         if answer.get("nothing_more"):
             self.history.attempt(answer.get("question") or None, "nothing_more", kind)
             self.history.close_area()
-            self._areas(first=False)
+            self._areas()
             return False
         question = answer.get("question")
         verdict = self.history.judge(question)
@@ -330,7 +329,7 @@ class Interview:
             self.history.attempt(question, "held", kind, verdict)
             if self.history.slot_held_out():
                 self.history.close_area()
-                self._areas(first=False)
+                self._areas()
             return False
         if not verdict.ok:
             self.history.attempt(question, "refused", kind, verdict)
