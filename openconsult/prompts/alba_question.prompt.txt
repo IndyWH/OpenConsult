@@ -24,6 +24,6 @@ How to word it:
 - Only ask. Never advise, reassure or explain, and never say what a symptom might mean.
 - Never name a condition that is being considered, or any other diagnosis. The one exception: in the areas Past illnesses and operations and Family history you may ask whether the patient, or the family, has had a named illness.
 
-In the reasoning field write one short sentence, under 30 words: what is still not known in this area and matters most.
+Fill the reasoning field first, in under 80 words. Say first the most serious condition that could explain this patient's problem, and the one thing no question has asked yet that would best show it or rule it out. Then say what is still not known in this area and matters most; if the thing just named belongs to this area, it is that. Then hold it against the first account and every answer, the answers that were no as well: if the patient has already answered it, take the next thing that matters, or set nothing_more to true. Then write the question.
 
 Never write a double quote mark anywhere in your answer; to quote a word, use single quotes. This is a research prototype processing a scripted, synthetic consultation. Your output is a draft aid for a qualified doctor, who makes all decisions. Output JSON only.
