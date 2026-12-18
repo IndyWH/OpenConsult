@@ -1,0 +1,102 @@
+"""The words of Alba's two calls and her line beside each answer (spec 9.3,
+9.4; D29; D30; 15.16, ruling 17). Every request of the area call and the
+question call is the owner's frame filled by the patterns of
+alba.layout.json, the patient line first (R11) and the earlier notes as
+8.4 rules; no sentence, heading, label or pattern a model reads is typed
+here. The pair line comes from the server's own record of her words,
+never from the microphone (R6; 9.4), and it has no number, so no claim
+of a note can cite it (D30)."""
+
+from __future__ import annotations
+
+from openconsult.alba.history import CLOSED, History
+from openconsult.consult import note
+from openconsult.consult.messages import Patient, with_background, with_patient
+from openconsult.prompts import loader
+from openconsult.prompts.loader import fill_once
+
+LAYOUT = "alba"
+
+
+def lay() -> dict:
+    return loader.layout(LAYOUT)
+
+
+def _rows(rows: list[str], patterns: dict) -> str:
+    return "\n".join(rows) if rows else patterns["empty"]
+
+
+def pairs_text(history: History, patterns: dict) -> str:
+    """Every question she spoke with the answer it drew, numbered from 1 in the order she spoke."""
+    return _rows([fill_once(patterns["pair"], n=pair.n, question=pair.question, answer=pair.answer)
+                  if pair.answer is not None else fill_once(patterns["pair_no_answer"], n=pair.n, question=pair.question)
+                  for pair in history.pairs if pair.answered_at_s is not None], patterns)
+
+
+def _story(history: History, patterns: dict) -> str:
+    return history.story if history.story and history.story.strip() else patterns["empty"]
+
+
+def _conditions(history: History, patterns: dict) -> str:
+    return _rows([fill_once(patterns["condition"], condition=name) for name in history.newest], patterns)
+
+
+def _time(history: History, patterns: dict, now_s: float, call: str) -> str:
+    if history.share_used(now_s):
+        return patterns["time_used"]
+    if call == "area":
+        return fill_once(patterns["time_area"], minutes=history.minutes_left(now_s))
+    return fill_once(patterns["time_question"], minutes=history.minutes_left(now_s), questions=history.questions_left(now_s))
+
+
+def _sent(message: str, patient: Patient, background: str | None) -> str:
+    return with_background(with_patient(message, patient), background)
+
+
+def area_message(history: History, patient: Patient, now_s: float, background: str | None = None) -> str:
+    """The area call's words: the story, the pairs, the conditions, the areas covered and the time (9.7, 1)."""
+    patterns = lay()
+    covered = _rows([fill_once(patterns["area"], area=area) for area, _ in history.covered], patterns)
+    return _sent(fill_once(loader.frame("alba_area"), story=_story(history, patterns), pairs=pairs_text(history, patterns),
+                           conditions=_conditions(history, patterns), covered=covered,
+                           time=_time(history, patterns, now_s, "area")), patient, background)
+
+
+def question_message(history: History, patient: Patient, kind: str, now_s: float, background: str | None = None) -> str:
+    """The question call's words: the same, and the questions she may not ask, the area and the kind due (9.2, 3)."""
+    patterns = lay()
+    barred = _rows([fill_once(patterns["barred"], question=question) for question in history.barred], patterns)
+    return _sent(fill_once(loader.frame("alba_question"), story=_story(history, patterns),
+                           pairs=pairs_text(history, patterns), barred=barred, conditions=_conditions(history, patterns),
+                           area=history.current or patterns["empty"],
+                           kind=patterns["kind_closed" if kind == CLOSED else "kind_open"],
+                           time=_time(history, patterns, now_s, "question")), patient, background)
+
+
+def pair_line(question: str) -> str:
+    return fill_once(lay()["pair_in_transcript"], question=question)
+
+
+def transcript(history: History, with_line: bool = True) -> str:
+    """The text the assessment and the alarm read, as the transcript gives it (R12): the story and each answer a
+    line, and with_line her line on its own line before each answer to a question she asked (D29). An answer that
+    was not written has no line, and so no line of hers stands before it."""
+    lines = [history.story] if history.story and history.story.strip() else []
+    for pair in history.pairs:
+        if pair.answer is None:
+            continue
+        lines += ([pair_line(pair.question)] if with_line else []) + [pair.answer]
+    return "\n".join(lines)
+
+
+def note_turns(history: History, with_line: bool = True) -> tuple[list[dict], str]:
+    """The note's turns and its words (D30): the story and each answer a turn of the patient's, numbered as the note
+    numbers turns, and with_line her line before each answer's turn, with no number, so it cannot be cited."""
+    texts = ([history.story] if history.story and history.story.strip() else []) + [
+        pair.answer for pair in history.pairs if pair.answer is not None]
+    asked = [pair.question for pair in history.pairs if pair.answer is not None]
+    rows = [{"n": n, "label": "patient", "text": text} for n, text in enumerate(texts)]
+    turns = note.turns_of(rows, starts={row["n"] for row in rows})
+    first = len(texts) - len(asked)       # the story's turn has no question before it
+    before = {first + i: pair_line(question) for i, question in enumerate(asked)} if with_line else None
+    return turns, note.turns_text(turns, before=before)

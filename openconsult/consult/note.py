@@ -29,17 +29,19 @@ DOCTOR, PATIENT, UNKNOWN = "Doctor", "Patient", "Unknown"
 ROLE_WORDS = {"doctor": DOCTOR, "patient": PATIENT, "unsure": UNKNOWN}
 
 
-def turns_of(rows: list[dict]) -> list[dict]:
+def turns_of(rows: list[dict], starts: set | None = None) -> list[dict]:
     """Turns {n, label, text, lines} from the numbered transcript rows in
     order: neighbouring lines of the same label join, numbered from 0 as
     v1 numbered them and as the bench's turns_of does. A line that a
     drug-name correction left with no words is left out, so no turn is
-    made of empty lines and no model reads an empty line (step 6d)."""
+    made of empty lines and no model reads an empty line (step 6d).
+    starts: rows by n that begin a turn of their own, as each answer to
+    a question of Alba's does (D30); none by default."""
     turns: list[dict] = []
     for row in rows:
         if row.get("n") is None or not str(row["text"]).strip():
             continue
-        if turns and turns[-1]["label"] == row["label"]:
+        if turns and turns[-1]["label"] == row["label"] and not (starts and row["n"] in starts):
             turns[-1]["text"] += " " + row["text"]
             turns[-1]["lines"].append(row["n"])
         else:
@@ -47,10 +49,13 @@ def turns_of(rows: list[dict]) -> list[dict]:
     return turns
 
 
-def turns_text(turns: list[dict]) -> str:
+def turns_text(turns: list[dict], before: dict | None = None) -> str:
     """The user text: the frame file's words around one line for each
-    turn. Nothing else: no patient line (D3), no differentials (R4)."""
-    lines = "\n".join(f"[{turn['n']}] {ROLE_WORDS[turn['label']]}: {turn['text']}" for turn in turns)
+    turn. Nothing else: no patient line (D3), no differentials (R4).
+    before: a line by turn number, written on its own line before that
+    turn with no number of its own, so no claim can cite it (D30)."""
+    lines = "\n".join((f"{before[turn['n']]}\n" if before and turn["n"] in before else "")
+                      + f"[{turn['n']}] {ROLE_WORDS[turn['label']]}: {turn['text']}" for turn in turns)
     return loader.fill(loader.frame("note"), transcript=lines)
 
 

@@ -1,0 +1,197 @@
+"""The turn of Alba's history without sound (spec 9.2, 9.7, 9.8; 15.16,
+rulings 2, 3, 16 and 17; D29; D30; D41; D42; the details of run 12b). Made
+words only; nothing a model writes is asserted."""
+
+import time
+
+import pytest
+
+from openconsult.alba import history as alba_history, pairs, words
+from openconsult.alba.history import CLOSED, OPEN, History
+from openconsult.consult import note
+from openconsult.consult.messages import Patient
+from openconsult.prompts import loader
+
+PATIENT = Patient(34, "F")
+
+
+def made(minutes=15, story="I have been tired for three months."):
+    found = History(minutes)
+    found.story = story
+    return found
+
+
+def test_ruling_16_the_owners_sentences_letter_for_letter():
+    assert words.INVITATION == "How can we help you today?"
+    assert words.signpost("General health") == "I would now like to ask about your general health."
+    assert words.hand_over("Dr Example") == "Thank you. Those are all my questions. Dr Example will take over now."
+    assert words.signpost("Urinary") == "I would now like to ask about your waterworks."
+    # The seventeen areas are the names of the area call's form, each with the owner's wording.
+    assert list(words.AREAS) == loader.form("alba_area")["properties"]["areas"]["items"]["enum"]
+    assert words.AREAS["Nerves, head and senses"] == "headaches, your eyesight and your nerves"
+    assert words.AREAS["Ideas, concerns and expectations"] == "what you have been thinking about all this"
+
+
+def test_R11_the_two_calls_open_with_the_patient_line_and_are_built_from_the_frames_and_layout_alone():
+    found = made()
+    found.assessed(["Made-up condition A"])
+    found.choose(["General health"])
+    area = pairs.area_message(found, PATIENT, 0.0)
+    question = pairs.question_message(found, PATIENT, OPEN, 0.0)
+    assert area.startswith("The patient is a 34-year-old woman.\n\nWHAT THE PATIENT SAID FIRST:\nI have been tired")
+    assert question.startswith("The patient is a 34-year-old woman.\n\nWHAT THE PATIENT SAID FIRST:\n")
+    assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A" in area and "AREAS ALBA HAS ALREADY COVERED:\n(none)" in area
+    assert "QUESTIONS ALBA MAY NOT ASK:\n(none)" in question and "THE AREA ALBA IS IN NOW:\nGeneral health" in question
+    assert "THE KIND OF QUESTION DUE:\nOPEN" in question
+    assert "TIME:\nAlba has about 11 minutes for all her questions." in area
+    assert "TIME:\nAbout 11 minutes are left, enough for about 33 more questions." in question
+    # With the patient line and the frame taken away, nothing is left that the layout did not write.
+    body = question.split("\n\n", 1)[1]
+    for slot in ("story", "pairs", "barred", "conditions", "area", "kind", "time"):
+        assert "{" + slot + "}" not in body
+    found.speak("How have you been sleeping?", OPEN, 30.0)
+    found.answered("Badly, {story} stays", 40.0)       # braces in a reply are never read as a slot
+    later = pairs.question_message(found, PATIENT, CLOSED, 40.0)
+    assert "1. Alba asked: How have you been sleeping?\n   The patient answered: Badly, {story} stays" in later
+
+
+def test_ruling_2_open_first_in_each_area_then_closed():
+    found = made()
+    found.choose(["General health", "Skin"])
+    assert found.kind_due(0.0) == OPEN
+    found.speak("How has your health been in general?", OPEN, 0.0)
+    found.answered("Fine.", 10.0)
+    assert found.kind_due(10.0) == CLOSED
+    found.close_area()
+    assert found.current == "Skin" and found.kind_due(10.0) == OPEN
+
+
+def test_ruling_2_closed_only_under_a_fifth_of_her_share():
+    found = made(15)                                  # her share 675 s; a fifth of it 135 s
+    found.choose(["Skin"])
+    assert found.kind_due(675 - 136) == OPEN
+    assert found.kind_due(675 - 134) == CLOSED        # the first question of an area too
+    assert alba_history.CLOSED_UNDER == 0.2
+
+
+def test_9_8_the_time_lines_minutes_and_questions():
+    found = made(60)                                   # her share 2,700 s
+    assert found.minutes_left(0) == 45 and found.questions_left(0) == 135      # the first guess, 20 s a pair
+    found.choose(["Skin"])
+    found.speak("Have you noticed any rash?", OPEN, 100.0)
+    found.answered("No.", 140.0)                       # one pair of 40 s
+    assert found.minutes_left(140.0) == 43 and found.questions_left(140.0) == 64
+    assert found.minutes_left(2690.0) == 1 and found.questions_left(2690.0) == 1   # at least one while time is left
+    patterns = pairs.lay()
+    assert pairs.question_message(found, PATIENT, CLOSED, 2700.0).endswith("TIME:\n" + patterns["time_used"])
+    assert pairs.area_message(found, PATIENT, 2700.0).endswith("TIME:\n" + patterns["time_used"])
+
+
+def test_D42_the_wall_is_the_whole_intended_time():
+    found = made(15)
+    assert not found.at_wall(899.0) and found.at_wall(900.0) and found.share_used(675.0)
+    found.end(alba_history.WALL, 900.0)
+    assert found.for_the_doctor()["ending"] == "The whole intended time was reached."
+
+
+def test_9_2_step_4_a_second_failed_try_in_a_slot_hands_over():
+    found = made()
+    found.choose(["Skin"])
+    found.attempt("Do you have a rash, itch, or lump?", "refused", OPEN, found.judge("Do you have a rash, itch, or lump?"))
+    assert not found.slot_failed_out() and found.barred == ["Do you have a rash, itch, or lump?"]
+    found.attempt(None, "failed", OPEN)                # a call that failed is a failed try too (R30)
+    assert found.slot_failed_out()
+    # A spoken question opens a new slot.
+    found.speak("Have you noticed any rash?", OPEN, 0.0)
+    assert not found.slot_failed_out() and found.attempts[-1].try_n == 3 and found.slot_failures == 0
+
+
+def test_rulings_3_and_18_a_hold_is_not_a_failure_and_three_close_the_area():
+    found = made()
+    found.choose(["Mood and mental health", "Skin"])
+    question = "Have you had any thoughts of harming yourself?"
+    verdict = found.judge(question)
+    assert verdict.held
+    for n in range(3):
+        found.attempt(question + " " * n, "held", OPEN, verdict)
+        assert not found.slot_failed_out()
+    assert found.slot_held_out() and found.held[0] == question and question in found.barred
+    found.close_area()
+    assert found.current == "Skin" and found.covered == [("Mood and mental health", False)]
+    assert found.for_the_doctor()["held"][0] == question
+
+
+def test_9_7_a_covered_area_named_again_is_dropped_and_the_list_changes():
+    found = made()
+    found.choose(["General health", "Skin"])
+    found.close_area()
+    dropped = found.choose(["General health", "Urinary", "Skin"])
+    assert dropped == ["General health"] and found.to_come == ["Urinary", "Skin"] and found.current == "Urinary"
+    assert found.chosen == [["General health", "Skin"], ["General health", "Urinary", "Skin"]]
+    assert found.not_reached() == ["Urinary", "Skin"]
+
+
+def test_9_8_D41_the_hand_over_shows_what_was_not_reached_held_and_not_answered():
+    found = made()
+    found.choose(["Skin", "Urinary"])
+    found.speak("Have you noticed any rash?", OPEN, 0.0)
+    found.answered(None, 10.0)                         # no answer was written
+    found.end(alba_history.FINISHED, 10.0)
+    shown = found.for_the_doctor()
+    assert shown["not_reached"] == ["Urinary"] and shown["no_answer"] == ["Have you noticed any rash?"]
+    assert found.hand_over("Dr Example").endswith("Dr Example will take over now.")
+    assert "(no answer was written)" in pairs.pairs_text(found, pairs.lay())
+
+
+def test_9_8_her_history_never_reads_the_clock(monkeypatch):
+    def refuse(*args):
+        raise AssertionError("the history read the clock")
+    for name in ("time", "monotonic", "perf_counter"):
+        monkeypatch.setattr(time, name, refuse)
+    found = made()
+    found.choose(["Skin"])
+    found.speak("Have you noticed any rash?", found.kind_due(5.0), 5.0)
+    found.answered("No.", 20.0)
+    pairs.question_message(found, PATIENT, found.kind_due(20.0), 20.0)
+    assert found.pairs[0].seconds == 15.0
+
+
+def test_ruling_17_D29_the_pair_line_stands_before_each_answer_with_no_number():
+    found = made()
+    found.choose(["Skin"])
+    found.speak("Have you noticed any rash?", OPEN, 0.0)
+    found.answered("No rash.", 10.0)
+    found.speak("Do you have any itching?", CLOSED, 10.0)
+    found.answered(None, 20.0)
+    assert pairs.transcript(found) == ("I have been tired for three months.\n"
+                                       "[Alba, a computer voice, asked the patient: Have you noticed any rash?]\nNo rash.")
+    assert pairs.transcript(found, with_line=False) == "I have been tired for three months.\nNo rash."
+
+
+def test_D30_her_line_in_the_note_has_no_number_and_cannot_be_cited():
+    found = made()
+    found.choose(["Skin"])
+    found.speak("Have you noticed any rash?", OPEN, 0.0)
+    found.answered("No rash.", 10.0)
+    turns, text = pairs.note_turns(found)
+    assert [turn["n"] for turn in turns] == [0, 1]
+    assert ("[0] Patient: I have been tired for three months.\n"
+            "[Alba, a computer voice, asked the patient: Have you noticed any rash?]\n[1] Patient: No rash.") in text
+    # Her line is no citation: a claim that tried to cite it by its words cites nothing.
+    checked = note.check_citations({"subjective": [{"text": "No rash [Alba, a computer voice]", "turns": []}]}, turns)
+    assert checked.entries[0]["uncited"]
+    assert "[Alba" not in pairs.note_turns(found, with_line=False)[1]
+
+
+def test_P15_the_note_functions_with_nothing_given_do_what_they_did():
+    rows = [{"n": 1, "label": "patient", "text": "one"}, {"n": 2, "label": "patient", "text": "two"},
+            {"n": 3, "label": "doctor", "text": "three"}]
+    assert note.turns_of(rows) == [{"n": 0, "label": "patient", "text": "one two", "lines": [1, 2]},
+                                   {"n": 1, "label": "doctor", "text": "three", "lines": [3]}]
+    assert note.turns_text(note.turns_of(rows)) == loader.fill(loader.frame("note"),
+                                                               transcript="[0] Patient: one two\n[1] Doctor: three")
+
+
+@pytest.mark.parametrize("area", list(words.AREAS))
+def test_9_7_every_area_has_its_signpost(area):
+    assert words.signpost(area).startswith("I would now like to ask about ") and words.signpost(area).endswith(".")

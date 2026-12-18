@@ -9,6 +9,53 @@ TELLING = "Hello. I am Alba, a computer voice. Your doctor has asked me to ask y
 # The owner's words (15.15, ruling 13): the sound check in the section Alba of Settings.
 SOUND_CHECK = "This is Alba. This is how I will sound to your patients. One, two, three, four, five."
 
+# The owner's words of auto mode that her history uses in run 12b (15.16, ruling 16; 9.2; 9.7; D34; D35): the
+# invitation, the opening of a signpost with his wording of each of the seventeen areas, and the hand-over, which
+# names the user by the title and name the app holds (7.1).
+INVITATION = "How can we help you today?"
+SIGNPOST_OPENING = "I would now like to ask about"
+HAND_OVER = "Thank you. Those are all my questions."
+HAND_OVER_END = "will take over now."
+AREAS = {
+    "The presenting problem in detail": "this problem in a bit more detail",
+    "General health": "your general health",
+    "Heart and circulation": "your heart and circulation",
+    "Chest and breathing": "your chest and breathing",
+    "Stomach and bowels": "your stomach and bowels",
+    "Urinary": "your waterworks",
+    "Periods and pregnancy": "your periods",
+    "Sexual health": "your sexual health",
+    "Nerves, head and senses": "headaches, your eyesight and your nerves",
+    "Joints and muscles": "your joints and muscles",
+    "Skin": "your skin",
+    "Mood and mental health": "how you have been feeling in yourself",
+    "Past illnesses and operations": "your health in the past",
+    "Medicines and allergies": "your medicines and any allergies",
+    "Family history": "your family's health",
+    "Home, work, smoking and alcohol": "home, work and day to day life",
+    "Ideas, concerns and expectations": "what you have been thinking about all this",
+}
+
+
+def signpost(area: str) -> str:
+    """Code builds the signpost from the fixed opening and the owner's wording; the model never writes it (9.7, 5)."""
+    return f"{SIGNPOST_OPENING} {AREAS[area]}."
+
+
+def hand_over(doctor: str) -> str:
+    """The hand-over with the user's title and name, as in: ... Dr Example will take over now."""
+    return f"{HAND_OVER} {doctor} {HAND_OVER_END}"
+
+
+# Drafts of run 12b: how her history ended, for the doctor's side (the plan of run 12b, item 6).
+ENDINGS = {
+    "finished": "Every area chosen was covered, and the area call chose no more.",
+    "wall": "The whole intended time was reached.",
+    "two_failures": "Her question could not be made twice in a row.",
+    "area_failed": "The area call failed twice.",
+    "no_area": "The area call chose no area after the patient's first story.",
+}
+
 VOICE_BUILDING = "Building the environment of Alba's voice in {folder}."
 VOICE_BUILD_FAILED = "The environment of Alba's voice could not be built: {reason}"
 VOICE_FETCHING = "Fetching Alba's voice ({revision}) into {folder}."
