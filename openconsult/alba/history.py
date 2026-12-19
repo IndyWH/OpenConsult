@@ -92,6 +92,7 @@ class History:
         self.barred: list[str] = []              # refused and held questions, the whole history
         self.held: list[str] = []
         self.attempts: list[Attempt] = []
+        self.stops: list[dict] = []              # each question both checks say was answered, with their reasonings
         self.listed: list[str] = []              # every name the panel has listed so far (guard two)
         self.newest: list[str] = []              # the newest assessment's names
         self.considered: list[str] = []          # and its questions to ask, shown to her question call alone
@@ -256,6 +257,13 @@ class History:
                         outcome, verdict.reason if verdict else None, dict(verdict.checks) if verdict else {})
         self.attempts.append(found)
         return found
+
+    def stopped(self, question: str, kind: str, verdict: questions.Verdict, first: str, second: str) -> None:
+        """Both checks say the patient has answered this question already (ruling 39): a refusal with its own reason, so a
+        failed try of the slot and a question she may not ask; and it is written down, so nothing goes silently."""
+        self.stops.append({"area": self.current or "", "place": len(self.pairs) + 1, "question": question,
+                           "first": first, "second": second})
+        self.attempt(question, "refused", kind, questions.Verdict(False, questions.ALREADY_ANSWERED, verdict.checks))
 
     def slot_failed_out(self) -> bool:
         return self.slot_failures >= FAILURES_PER_SLOT

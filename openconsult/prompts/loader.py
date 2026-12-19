@@ -85,6 +85,11 @@ APPROVED_BYTES = {
     # The red-flag call, a trial by the owner's word of 19 Dec 2026: its prompt and its form; its message is the area call's.
     "alba_flags": "085104d6b8621b8c7a9cd731a3deed61ad494d3968b6b21cb222acec57c5e1b6",
     "alba_flags.form": "efe81da6e825bf7e06630e3fa69794c18332d276a86078c7925e54156bc7fd75",
+    # The two checks of a question before she speaks it (ruling 39): two prompts, one form and one frame for both.
+    "alba_check": "19e89561cf6474415ae081eb04f7c9391f26508d602a0b1f0a575a23acd1a332",
+    "alba_second_check": "6c8c859e83dcb609e3d7ad7fcbd23cf173c23fba099f446bcdad84c5c4c4fbbe",
+    "alba_check.form": "78201a3c800f68fd3898fa0062aac7e62f20d4bd470e66c573bed8ead8f6989d",
+    "alba_check.frame": "21aa69134c1af952d88a46872f9022fce5006e3ba2e3bfb87c7689b52e181b20",
     "alba.layout": "0b83421eb0ccb16613cef563ea5bb499224493e19b62f9a248b205b04c150164",
 }
 

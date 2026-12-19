@@ -87,7 +87,7 @@ def seconds(calls: dict, wholes: dict | None = None) -> dict:
     alarms_beside = [c for c in every if c["kind"] == "alarm" and c.get("together") in ("question", "area", "flags")]
     late = [c for c in alarms_beside if c["wall_ms"] > 2000]
     by_kind = {kind: stats([c["wall_ms"] for c in every if c["kind"] == kind])
-               for kind in ("alarm", "assessment", "area", "flags", "question", "patient")}
+               for kind in ("alarm", "assessment", "area", "flags", "question", "check", "second_check", "patient")}
     mark = stats([c["wall_ms"] for c in together])
     return {"by_kind": by_kind, "question_with_alarm": mark,
             "question_mark": {"ceiling_ms": QUESTION_CEILING_MS, "nine_in_ten": mark["nine_in_ten"],
@@ -102,10 +102,10 @@ def seconds(calls: dict, wholes: dict | None = None) -> dict:
 
 def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> list[int]:
     """P4: from an answer to the next question fit to speak, every call of the wait added up: the question calls, the
-    red-flag call (ruling 37) and the area call, each with the alarm when that went with it, and calls sent together
-    once, by the longest; not the assessment, which runs beside her, nor the pass on the story, which stands for the
-    passes while the story is told. The slots of the fixed questions are counted apart: there the alarm is alone, and
-    it is what she waits for (ruling 32)."""
+    checks of a question (ruling 39), the red-flag call (ruling 37) and the area call, each with the alarm when that
+    went with it, and calls sent together once, by the longest; not the assessment, which runs beside her, nor the pass
+    on the story, which stands for the passes while the story is told. The slots of the fixed questions are counted
+    apart: there the alarm is alone, and it is what she waits for (ruling 32)."""
     waits = []
     for name, found in calls.items():
         spoken = (wholes or {}).get(name, {}).get("pairs", [])
@@ -113,7 +113,7 @@ def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> 
         by_answer: dict[int, int] = {}
         last = None
         for c in found:
-            if c["kind"] in ("question", "area", "flags") and c["after_answer"] > 0:
+            if c["kind"] in ("question", "check", "second_check", "area", "flags") and c["after_answer"] > 0:
                 moment = (c["after_answer"], c.get("both_ms"))
                 if moment[1] is None or moment != last:   # else sent together with the call just counted
                     by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + (moment[1] or c["wall_ms"])
@@ -125,6 +125,14 @@ def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> 
 
 
 # ------------------------------------------------------- one interview
+
+def check_counts(whole: dict, calls: list[dict]) -> dict:
+    """The two checks of a question before she speaks it (ruling 39): sent, failed, cut and what they said."""
+    sent = {kind: [c for c in calls if c["kind"] == kind] for kind in ("check", "second_check")}
+    return {"first": len(sent["check"]), "second": len(sent["second_check"]), "stopped": len(whole.get("stops", [])),
+            "failed": sum(not c["ok"] for found in sent.values() for c in found),
+            "cut": sum(c["failure"] == "too_long" for found in sent.values() for c in found)}
+
 
 def spoken_counts(whole: dict) -> dict:
     """Code's counts on her spoken questions, for Cowork to read (rule 10 of the stage prompt)."""
@@ -167,6 +175,7 @@ def interview_counts(whole: dict, calls: list[dict]) -> dict:
         "chosen_first": whole["chosen"][0] if whole["chosen"] else [], "area_calls": len(whole["chosen"]),
         "flags": [{"ok": c["ok"], "cut": c["failure"] == "too_long", "listed": len((c["answer"] or {}).get("questions") or []),
                    "wall_ms": c["wall_ms"]} for c in calls if c["kind"] == "flags"],       # the red-flag call, made once
+        "checks": check_counts(whole, calls),
         "second_part": sum(bool(p.get("second")) for p in whole["pairs"]),       # questions spoken in it (ruling 37)
         "opened": opened, "periods_for_a_man": whole["patient"]["sex"] == "M" and "Periods and pregnancy" in opened,
         "pauses": sum(a["paused"] for a in whole["alarms"]), "alarm_keys": len({a["key"] for a in whole["alarms"]}),

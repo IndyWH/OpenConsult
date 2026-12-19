@@ -1,4 +1,4 @@
-"""The words of Alba's two calls and her line beside each answer (spec 9.3,
+"""The words of Alba's calls and her line beside each answer (spec 9.3,
 9.4; D29; D30; 15.16, ruling 17). Every request of the area call and the
 question call is the owner's frame filled by the patterns of
 alba.layout.json, the patient line first (R11) and the earlier notes as
@@ -80,6 +80,14 @@ def question_message(history: History, patient: Patient, kind: str, now_s: float
                            considered=considered, area=history.current or patterns["empty"],
                            kind=patterns["kind_closed" if kind == CLOSED else "kind_open"],
                            time=_time(history, patterns, now_s, history.share_used(now_s))), patient, background)
+
+
+def check_message(history: History, patient: Patient, question: str) -> str:
+    """The words of both checks of a question she may speak next (ruling 39): the story and the pairs as her question
+    call has them, and the question; nothing of what she may not ask, of what is considered, or of the time."""
+    patterns = lay()
+    return with_patient(fill_once(loader.frame("alba_check"), story=_story(history, patterns),
+                                  pairs=pairs_text(history, patterns), question=question), patient)
 
 
 def pair_line(question: str) -> str:

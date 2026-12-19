@@ -88,9 +88,9 @@ def test_ruling_21_the_51_by_card_minutes_and_form_and_the_trial_two_outside_the
 
 def test_p3_ruling_25_after_the_story_one_pass_then_the_presenting_problem_by_code_and_her_question_alone(bench):
     whole, engine, writer = bench(one_question())
-    assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-question", "005-patient",
-                              "006-alarm", "007-question", "008-assessment", "009-flags", "010-area"] + [
-        f"{11 + 3 * n + i:03d}-{kind}" for n in range(2) for i, kind in enumerate(("patient", "alarm", "assessment"))]
+    assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-question", "005-check", "006-patient",
+                              "007-alarm", "008-question", "009-assessment", "010-flags", "011-area"] + [
+        f"{12 + 3 * n + i:03d}-{kind}" for n in range(2) for i, kind in enumerate(("patient", "alarm", "assessment"))]
     first = writer.read(PLAN.id, "004-question")
     assert "THE AREA ALBA IS IN NOW:\n" + PRESENTING in first["user"] and "OPEN" in first["user"]
     assert first["together"] is None
@@ -101,9 +101,9 @@ def test_p3_ruling_25_after_the_story_one_pass_then_the_presenting_problem_by_co
 
 def test_r30_after_an_answer_the_alarm_and_her_call_go_together_then_the_assessment(bench):
     whole, engine, writer = bench(one_question())
-    alarm, question = writer.read(PLAN.id, "006-alarm"), writer.read(PLAN.id, "007-question")
+    alarm, question = writer.read(PLAN.id, "007-alarm"), writer.read(PLAN.id, "008-question")
     assert alarm["together"] == "question" and question["together"] == "alarm" and alarm["both_ms"] == question["both_ms"]
-    assert writer.read(PLAN.id, "008-assessment")["together"] is None
+    assert writer.read(PLAN.id, "009-assessment")["together"] is None
     assert words.signpost(PRESENTING) + " " + Q1 in engine.calls_for("teaching_patient")[1].user
     assert "A made-up answer." in engine.calls_for("alarm")[1].user
 
@@ -163,7 +163,7 @@ def test_ruling_17_the_question_first_form_is_sent_with_her_prompt_unchanged(ben
 def test_ruling_25_the_area_call_is_first_made_when_the_presenting_problem_closes_and_an_empty_list_finishes(bench):
     whole, engine, writer = bench(one_question())
     assert len(engine.calls_for("alba_area")) == 1 and whole["chosen"] == [[]]
-    assert "AREAS ALBA HAS ALREADY COVERED:\n- " + PRESENTING in writer.read(PLAN.id, "010-area")["user"]
+    assert "AREAS ALBA HAS ALREADY COVERED:\n- " + PRESENTING in writer.read(PLAN.id, "011-area")["user"]
     assert whole["for_the_doctor"]["ended"] == alba_history.FINISHED and not hasattr(alba_history, "NO_AREA")
 
 

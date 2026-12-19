@@ -42,12 +42,16 @@ openconsult/prompts/alba.layout.json -text
 openconsult/prompts/alba_area.form.json -text
 openconsult/prompts/alba_area.frame.txt -text
 openconsult/prompts/alba_area.prompt.txt -text
+openconsult/prompts/alba_check.form.json -text
+openconsult/prompts/alba_check.frame.txt -text
+openconsult/prompts/alba_check.prompt.txt -text
 openconsult/prompts/alba_flags.form.json -text
 openconsult/prompts/alba_flags.prompt.txt -text
 openconsult/prompts/alba_question.form.json -text
 openconsult/prompts/alba_question.form.question_first.json -text
 openconsult/prompts/alba_question.frame.txt -text
 openconsult/prompts/alba_question.prompt.txt -text
+openconsult/prompts/alba_second_check.prompt.txt -text
 # The owner's lists of the checks on Alba's question (15.16, rulings 18 and 19) and the bench's list of doctor's words
 # (ruling 22) are hashed by a test: Git never changes a byte of them.
 openconsult/alba/lists/self_harm.txt -text

@@ -137,6 +137,17 @@ JOBS = {
         max_tokens=600, timeout_s=20.0,
         on_failure="Her history goes on with no red-flag list. Nothing is asked a second time.",
     ),
+    # The two checks of a question a call wrote, before she speaks it (ruling 39): other words, one message and one form.
+    "alba_check": Job(
+        name="alba_check", prompt="alba_check", form="alba_check", frames=("alba_check",),
+        max_tokens=200, timeout_s=10.0,
+        on_failure="Alba speaks her question: a check that fails stops nothing.",
+    ),
+    "alba_second_check": Job(
+        name="alba_second_check", prompt="alba_second_check", form="alba_check", frames=("alba_check",),
+        max_tokens=200, timeout_s=10.0,
+        on_failure="Alba speaks her question: a check that fails stops nothing.",
+    ),
     # The note (15.10, The note): the transcript alone, no patient line (D3).
     "note": Job(
         name="note", prompt="note", form="note", frames=("note",),

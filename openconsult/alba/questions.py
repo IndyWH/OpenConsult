@@ -31,6 +31,8 @@ NAMING_AREAS = ("Past illnesses and operations", "Family history")
 
 FIT, LIST, GUARD_ONE, GUARD_TWO, ALREADY_ASKED, HOLD = (
     "fit", "list", "guard_one", "guard_two", "already_asked", "for_the_doctor")
+# No check of this file: the reason of a question that two small calls both say the patient has answered (ruling 39).
+ALREADY_ANSWERED = "already_answered"
 ORDER = (FIT, LIST, GUARD_ONE, GUARD_TWO, ALREADY_ASKED, HOLD)
 
 # The rule of ruling 20, from the second list_c of Cowork's counting script, pattern for pattern: a comma before a

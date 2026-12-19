@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "answered": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "reasoning",
+    "answered"
+  ]
+}

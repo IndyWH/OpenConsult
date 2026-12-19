@@ -143,9 +143,10 @@ def test_R31_nothing_of_5e_is_built_into_the_app():
     # earned its place, the language model's, was built later, in step 6c, on the owner's ruling 39 of 15.9: its job is the one new name.
     from openconsult.llm.jobs import JOBS
     from openconsult.speech.choices import CHOICES
-    assert sorted(JOBS) == ["alarm", "alba_area", "alba_flags", "alba_question", "assessment", "drug_name", "guideline", "label_check", "letter",
+    assert sorted(JOBS) == ["alarm", "alba_area", "alba_check", "alba_flags", "alba_question", "alba_second_check", "assessment",
+                            "drug_name", "guideline", "label_check", "letter",
                             "note", "referrals", "teaching_case", "teaching_examination", "teaching_feedback",
-                            "teaching_patient"]      # stage 10 adds the four of teaching (run 10a), run 12b Alba's two calls and the red-flag call
+                            "teaching_patient"]      # stage 10 adds the four of teaching (run 10a), run 12b Alba's two calls, the red-flag call and the two checks
     assert sorted(CHOICES) == ["nemotron", "speechmatics", "whisperx_pyannote"]      # three since run 9b (15.13, ruling 28)
     assert all(choice.declares.second_transcript is False for name, choice in CHOICES.items() if choice.key)
     import openconsult

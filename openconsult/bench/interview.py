@@ -171,7 +171,8 @@ class Interview:
             question_job = job_named("alba_question")
             return lambda: self.door.ask_own(question_job, loader.prompt(question_job.prompt),
                                              loader.json_file(f"{question_job.form}.form.question_first"), user)
-        job_name = {"question": "alba_question", "area": "alba_area", "flags": "alba_flags"}.get(kind, kind)
+        job_name = {"question": "alba_question", "area": "alba_area", "flags": "alba_flags", "check": "alba_check",
+                    "second_check": "alba_second_check"}.get(kind, kind)
         return lambda: self.door.ask(job_name, user)
 
     def _stored(self, kind: str, label: str, user: str, result: Result, **more) -> dict:
@@ -344,11 +345,25 @@ class Interview:
         if not verdict.ok:
             self.history.attempt(question, "refused", kind, verdict)
             return self._failed_try()
+        if self._answered_already(question, kind, verdict):
+            return self._failed_try()
         self._answer_to(self.history.speak(question, kind, self.now, verdict))
         if self.history.bound_reached():              # ended by code, with no question call (ruling 24)
             if not self.history.in_first():
                 self.history.close_area(alba_history.BOUND)
             self.area_due = True
+        return True
+
+    def _answered_already(self, question: str, kind: str, verdict) -> bool:
+        """Ruling 39: before she speaks a question a call wrote, two small calls on one message; the second is sent only
+        when the first says answered, and only both together stop it. One that fails or is cut stops nothing (R30)."""
+        user, reasonings = pairs.check_message(self.history, self.patient, question), []
+        for check in ("check", "second_check"):
+            stored = self._one(check, user)
+            if not stored["ok"] or stored["answer"].get("answered") is not True:
+                return False
+            reasonings.append(str(stored["answer"].get("reasoning") or ""))
+        self.history.stopped(question, kind, verdict, *reasonings)
         return True
 
     def _ends(self, how: str) -> None:
@@ -412,7 +427,7 @@ class Interview:
                             for area, opened in found.covered], "allowance": found.allowance,
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
                 "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
-                "listed": found.listed, "flags": {"asked": found.flags_asked, "questions": found.flags},
+                "listed": found.listed, "stops": found.stops, "flags": {"asked": found.flags_asked, "questions": found.flags},
                 "second_part": {"begun": found.second_begun, "first_ended": found.first_ended,
                                 "allowance": found.second_allowance},
                 "alarms": self.alarms, "replies": self.replies,

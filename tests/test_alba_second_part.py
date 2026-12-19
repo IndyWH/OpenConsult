@@ -31,7 +31,7 @@ def second(whole):
 def test_ruling_37_the_second_part_has_no_signpost_the_kind_closed_and_the_red_flag_list_alone_in_its_order(bench):  # noqa: F811
     whole, engine, writer = bench(one_question(teaching_patient=patient(2), alba_question=[asked(Q1), ENDS, asked(F2), ENDS],
                                                alba_flags=[flags(F1, F2, F1)]))
-    assert kinds(writer)[8:12] == ["flags", "question", "patient", "alarm"]
+    assert kinds(writer)[9:14] == ["flags", "question", "check", "patient", "alarm"]
     first, *rest = engine.calls_for("alba_question")[1:]
     assert HEAD + "- A made-up question?" + TAIL in first.user                        # the first part: the assessment's
     for sent in rest:

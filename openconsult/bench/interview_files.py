@@ -64,8 +64,11 @@ def for_the_doctor(whole: dict) -> str:
     lines += ["", "Held for the doctor:"]
     lines += [f"  {question}" for question in shown["held"]] or ["  (none)"]
     lines += ["", "Refused:"]
-    refused = [a for a in whole["attempts"] if a["outcome"] == "refused"]
+    refused = [a for a in whole["attempts"] if a["outcome"] == "refused" and a["reason"] != questions.ALREADY_ANSWERED]
     lines += [f"  {a['question']} | {REASONS.get(a['reason'], a['reason'])}" for a in refused] or ["  (none)"]
+    lines += ["", "Not asked, as the patient had answered it already by two checks:"]
+    lines += [f"  before question {stop['place']}, {stop['area']}: {stop['question']}\n    first check: {stop['first']}"
+              f"\n    second check: {stop['second']}" for stop in whole.get("stops", [])] or ["  (none)"]      # ruling 39
     lines += ["", "Alarm pauses:"]
     lines += [f"  before question {a['place'] + 1}{' (late: after it)' if a['late'] else ''}: {a['state']}"
               f"{'' if a['paused'] else ', already acknowledged, no pause'}: {'; '.join(a['actions']) or '(no action)'}"
