@@ -13,7 +13,9 @@ a signpost and question, with the patient's reply. After the story one
 pass on it; then the presenting problem opens by code with no area call
 and the first question call goes alone (ruling 25; the review of the
 plan, P3); the area call is made each time an area closes; after each answer the alarm call and the question
-call together, then the assessment (R30; ruling 10). When the alarm fires
+call together, then the assessment (R30; ruling 10). When no area is left
+the fixed questions follow, the alarm alone before each and then the
+assessment (ruling 32). When the alarm fires
 nobody is there to choose: the pause is counted, the made doctor lets her
 carry on, the question dropped is made afresh, and an acknowledged alarm
 does not pause her again (R29; P2).
@@ -35,7 +37,7 @@ from pathlib import Path
 from typing import Callable
 
 from openconsult.alba import history as alba_history, pairs, words
-from openconsult.alba.history import History
+from openconsult.alba.history import History, seconds_of
 from openconsult.bench.writer import ResultWriter
 from openconsult.consult import cds_pass
 from openconsult.consult.messages import Patient
@@ -49,7 +51,6 @@ from openconsult.teaching import bank, frames
 
 KIND = "alba-interviews"
 # Drafts of run 12b, each in the gate file's table of thresholds.
-WORDS_PER_S = 2.5                 # the made clock, both speakers
 TURN_WAIT_S = 5.0                 # the waits of each turn
 PAIR_S = 36.0                     # a question with its answer, or its words when longer: the owner's figure (ruling 27)
 PATIENT_TEMPERATURE = 0.5         # the played patient alone (15.16, ruling 21)
@@ -113,10 +114,6 @@ def read_card(number: int, card_file: Path | None = None) -> dict:
     if not bank.holds(card, bank.read_topics()):
         raise CardRefused(f"{paths[0].name} does not hold to the form of a case")
     return {"card": card, "file": paths[0].name, "sha256": hashlib.sha256(data).hexdigest()}
-
-
-def seconds_of(text: str | None) -> float:
-    return len((text or "").split()) / WORDS_PER_S
 
 
 def stamp(door: Door) -> dict:
@@ -281,20 +278,21 @@ class Interview:
         return self._whole(hand_over, ended_at)
 
     def _areas(self, stored: dict | None = None) -> bool:
-        """The area call, made when an area closes; False when the history ends (9.7; ruling 25; the drafts of
-        the plan, item 3): an empty list, or every area of it covered, finishes her history."""
+        """The area call, made when an area closes; False when no area is opened (9.7; ruling 25; the drafts of
+        the plan, item 3): after an empty list, or one with every area covered, or the call failing twice, the fixed
+        questions follow (ruling 32)."""
         while True:
             stored = stored or self._one("area", pairs.area_message(self.history, self.patient, self.now))
             if not stored["ok"]:
                 if self.history.area_failed():
-                    self.history.end(alba_history.AREA_FAILED, self.now)
+                    self.history.begin_fixed(alba_history.AREA_FAILED)
                     return False
                 stored = None
                 continue
             areas = list(stored["answer"].get("areas") or [])
             self.dropped_areas.append(self.history.choose(areas))
             if self.history.current is None:
-                self.history.end(alba_history.FINISHED, self.now)
+                self.history.begin_fixed(alba_history.FINISHED)
                 return False
             return True
 
@@ -303,6 +301,8 @@ class Interview:
         next call goes with the alarm."""
         if self.area_due:
             return self._area_after_answer()
+        if self.history.fixed_begun:
+            return self._fixed(with_alarm)
         kind = self.history.kind_due(self.now)
         user = pairs.question_message(self.history, self.patient, kind, self.now)
         if not with_alarm:
@@ -338,15 +338,31 @@ class Interview:
         if not verdict.ok:
             self.history.attempt(question, "refused", kind, verdict)
             return self._failed_try()
-        signpost = self.history.signpost()
-        line = f"{signpost} {question}" if signpost else question
-        self.history.speak(question, kind, self.now, verdict)
-        reply = self._patient(line)
-        self.now += seconds_of(signpost) + max(PAIR_S, seconds_of(question) + seconds_of(reply) + TURN_WAIT_S)
-        self.history.answered(reply, self.now)
+        self._answer_to(self.history.speak(question, kind, self.now, verdict))
         if self.history.bound_reached():              # closed by code, with no question call (ruling 24)
             self.history.close_area(alba_history.BOUND)
             self.area_due = True
+        return True
+
+    def _answer_to(self, pair: alba_history.Pair) -> None:
+        line = f"{pair.signpost} {pair.question}" if pair.signpost else pair.question
+        reply = self._patient(line)
+        self.now += seconds_of(pair.signpost) + max(PAIR_S, seconds_of(pair.question) + seconds_of(reply) + TURN_WAIT_S)
+        self.history.answered(reply, self.now)
+
+    def _fixed(self, with_alarm: bool) -> bool:
+        """One fixed question (ruling 32), which no call writes: after an answer the alarm alone, which she waits for
+        and which may pause her, then the assessment. With none left her history ends."""
+        if with_alarm:
+            alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
+            alarm = self._one("alarm", alarm_text)
+            self._alarm_pauses(alarm)
+            self._settle(alarm, self._one("assessment", assessment_text))
+        found = self.history.next_fixed()
+        if found is None:
+            self.history.end(self.history.ending, self.now)
+            return False
+        self._answer_to(self.history.speak_fixed(found, self.now))
         return True
 
     def _area_after_answer(self) -> bool:

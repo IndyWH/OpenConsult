@@ -5,6 +5,10 @@ the questions she may not ask and every way her history ends; the models
 choose the areas and write the questions, and the checks of questions.py
 judge each one.
 
+Her history has five parts in this order (ruling 32): the problem, the
+areas it needs, and then the fixed questions of fixed.py, which code asks:
+the routine round, the patient's own worries and one last open question.
+
 The object never reads the machine's clock: every moment is given to it,
 in seconds from the invitation, so a test and the bench can drive it. The
 sign, the acknowledgement, the alarm's wait and every page are run 12c's."""
@@ -14,7 +18,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from openconsult.alba import questions, words
+from openconsult.alba import fixed, questions, words
 
 # Alba's share of the intended time (9.8; D39), the owner's ruling of 4 Oct. The control in Settings is run 12c's.
 ALBA_SHARE = 0.75
@@ -25,6 +29,7 @@ FAILURES_PER_SLOT = 2         # a ceiling: the second failed try closes the area
 HOLDS_PER_SLOT = 3            # a ceiling: so many holds in one slot close the area, so nothing goes round without end
 AREA_FAILURES = 2             # a ceiling: the area call failing twice hands over
 ALLOWANCE_WHEN_USED = 2       # an area opened once her share counts as used (rulings 24 and 28)
+WORDS_PER_S = 2.5             # spoken words, both speakers: the made clock of the bench, and the signposts kept back
 # The owner's bound on the questions she speaks in an area (ruling 24).
 BOUND_PRESENTING, BOUND_OTHER = 6, 4
 
@@ -33,6 +38,10 @@ FINISHED, WALL, AREA_FAILED = "finished", "wall", "area_failed"
 # How an area closed, kept for the doctor and the bench.
 NOTHING_MORE, TWO_FAILED, THREE_HOLDS, BOUND = "nothing_more", "two_failed", "three_holds", "bound"
 PRESENTING = "The presenting problem in detail"
+
+
+def seconds_of(text: str | None) -> float:
+    return len((text or "").split()) / WORDS_PER_S
 
 
 @dataclass
@@ -45,6 +54,7 @@ class Pair:
     asked_at_s: float
     answer: str | None = None     # None: no answer was written
     answered_at_s: float | None = None
+    fixed: str | None = None      # the id of a fixed question, None for one a call wrote (ruling 32)
 
     @property
     def seconds(self) -> float | None:
@@ -81,6 +91,10 @@ class History:
         self.listed: list[str] = []              # every name the panel has listed so far (guard two)
         self.newest: list[str] = []              # the newest assessment's names
         self.considered: list[str] = []          # and its questions to ask, shown to her question call alone
+        self.fixed_to_ask = fixed.asked_at(intended_minutes)     # parts 3 to 5, those still to ask (ruling 32)
+        self.fixed_begun = False
+        self.ending = FINISHED                   # how parts 1 and 2 ended, kept while the fixed questions are asked
+        self.left_out: list[dict] = []           # the fixed questions she had asked already, each with the reason
         self.slot = 0
         self.slot_failures = 0
         self.slot_holds = 0
@@ -97,7 +111,11 @@ class History:
         return next((area for area in self.to_come if area not in done), None)
 
     def is_covered(self, area: str) -> bool:
-        return any(done == area for done, _ in self.covered)
+        """Covered, or an area the fixed questions hold: the area call is told both as covered (ruling 32)."""
+        return area in self.told_covered()
+
+    def told_covered(self) -> list[str]:
+        return [area for area, _ in self.covered] + list(fixed.areas())
 
     def opened(self, area: str) -> bool:
         return any(pair.area == area for pair in self.pairs)
@@ -135,8 +153,15 @@ class History:
 
     # -------------------------------------------------------------- the time
 
+    def own_share_s(self) -> float:
+        """Her share for the problem and its areas: the whole less the seconds kept back for the fixed questions still
+        to ask, each the mean seconds of a pair, and for the signposts of their parts still to say (ruling 32)."""
+        to_say = {found.part: fixed.signpost(found) for found in self.fixed_to_ask if not self._part_begun(found.part)}
+        kept_back = len(self.fixed_to_ask) * self.pair_seconds() + sum(map(seconds_of, to_say.values()))
+        return self.share_s - kept_back
+
     def left_s(self, now_s: float) -> float:
-        return self.share_s - now_s
+        return self.own_share_s() - now_s
 
     def share_used(self, now_s: float) -> bool:
         return self.left_s(now_s) <= 0
@@ -177,7 +202,7 @@ class History:
 
     def kind_due(self, now_s: float) -> str:
         """Open first in each area, then closed (ruling 2); closed only under a fifth of her share left."""
-        if self.left_s(now_s) < CLOSED_UNDER * self.share_s:
+        if self.left_s(now_s) < CLOSED_UNDER * self.own_share_s():
             return CLOSED
         return CLOSED if self.opened(self.current or "") else OPEN
 
@@ -233,6 +258,34 @@ class History:
         self._new_slot()
         return pair
 
+    def next_fixed(self) -> fixed.Question | None:
+        """The next of parts 3 to 5, or None when none is left. One she has asked already, by the rule for her own
+        questions, is left out and kept with that reason (ruling 32; R28)."""
+        while self.fixed_to_ask:
+            found = self.fixed_to_ask[0]
+            if self.judge(found.question).checks[questions.ALREADY_ASKED] is None:
+                return found
+            self.fixed_to_ask.pop(0)
+            self.left_out.append({"id": found.id, "question": found.question, "reason": questions.ALREADY_ASKED})
+        return None
+
+    def _part_begun(self, part: str) -> bool:
+        return any(pair.fixed and fixed.part_of(pair.fixed) == part for pair in self.pairs)
+
+    def begin_fixed(self, ending: str) -> None:
+        """Parts 1 and 2 are over, by an empty list or by the area call failing twice: the fixed questions follow both
+        times (the owner, 19 Dec 2026), and the ending is kept for the doctor."""
+        self.fixed_begun, self.ending = True, ending
+
+    def speak_fixed(self, found: fixed.Question, now_s: float) -> Pair:
+        """She speaks a fixed question, with the signpost of its part before the first of it that is asked."""
+        self.fixed_to_ask.remove(found)
+        signpost = None if self._part_begun(found.part) else fixed.signpost(found)
+        pair = Pair(len(self.pairs) + 1, found.question, found.area, fixed.FIXED, signpost, now_s, fixed=found.id)
+        self.pairs.append(pair)
+        self._new_slot()
+        return pair
+
     def answered(self, answer: str | None, now_s: float) -> None:
         pair = self.pairs[-1]
         pair.answer = answer if answer and answer.strip() else None
@@ -251,7 +304,7 @@ class History:
     def end(self, reason: str, now_s: float) -> None:
         if self.ended is None:
             self.ended, self.ended_at_s = reason, now_s
-            self.ended_after_share = self.share_used(now_s)
+            self.ended_after_share = now_s >= self.share_s       # her whole share, the fixed questions in it
 
     def hand_over(self, doctor: str) -> str:
         return words.hand_over(doctor)
@@ -260,4 +313,5 @@ class History:
         """What the doctor is shown at the hand-over: nothing is skipped silently (9.8; D41)."""
         return {"ended": self.ended, "ending": words.ENDINGS.get(self.ended or "", ""),
                 "after_share": self.ended_after_share, "not_reached": self.not_reached(), "held": list(self.held),
+                "fixed_not_reached": [found.question for found in self.fixed_to_ask], "left_out": list(self.left_out),
                 "no_answer": [pair.question for pair in self.pairs if pair.answer is None]}

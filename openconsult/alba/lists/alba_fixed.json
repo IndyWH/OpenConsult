@@ -1,0 +1,99 @@
+{
+  "round_signpost": "I would now like to ask a few routine questions.",
+  "short_round_at_minutes": [
+    15
+  ],
+  "questions": [
+    {
+      "id": "illnesses",
+      "part": "round",
+      "area": "Past illnesses and operations",
+      "at_every_length": false,
+      "question": "Do you have any long-term illnesses?"
+    },
+    {
+      "id": "operations",
+      "part": "round",
+      "area": "Past illnesses and operations",
+      "at_every_length": false,
+      "question": "Have you ever had an operation?"
+    },
+    {
+      "id": "medicines",
+      "part": "round",
+      "area": "Medicines and allergies",
+      "at_every_length": true,
+      "question": "Do you take any medicines regularly, including any you buy yourself?"
+    },
+    {
+      "id": "allergies",
+      "part": "round",
+      "area": "Medicines and allergies",
+      "at_every_length": true,
+      "question": "Are you allergic to any medicines?"
+    },
+    {
+      "id": "family",
+      "part": "round",
+      "area": "Family history",
+      "at_every_length": false,
+      "question": "Do any illnesses run in your family?"
+    },
+    {
+      "id": "smoking",
+      "part": "round",
+      "area": "Home, work, smoking and alcohol",
+      "at_every_length": false,
+      "question": "Do you smoke?"
+    },
+    {
+      "id": "alcohol",
+      "part": "round",
+      "area": "Home, work, smoking and alcohol",
+      "at_every_length": false,
+      "question": "How much alcohol do you drink in a week?"
+    },
+    {
+      "id": "work",
+      "part": "round",
+      "area": "Home, work, smoking and alcohol",
+      "at_every_length": false,
+      "question": "What work do you do?"
+    },
+    {
+      "id": "home",
+      "part": "round",
+      "area": "Home, work, smoking and alcohol",
+      "at_every_length": false,
+      "question": "Who is at home with you?"
+    },
+    {
+      "id": "cause",
+      "part": "worries",
+      "area": "Ideas, concerns and expectations",
+      "at_every_length": false,
+      "question": "What do you think might be causing this?"
+    },
+    {
+      "id": "worry",
+      "part": "worries",
+      "area": "Ideas, concerns and expectations",
+      "at_every_length": true,
+      "question": "Is there anything about this that worries you in particular?"
+    },
+    {
+      "id": "hope",
+      "part": "worries",
+      "area": "Ideas, concerns and expectations",
+      "at_every_length": false,
+      "question": "What were you hoping the doctor could do for you today?"
+    },
+    {
+      "id": "last",
+      "part": "last",
+      "area": "Ideas, concerns and expectations",
+      "at_every_length": true,
+      "question": "Is there anything else you would like the doctor to know?"
+    }
+  ]
+}

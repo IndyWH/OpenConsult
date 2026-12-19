@@ -56,9 +56,10 @@ def _sent(message: str, patient: Patient, background: str | None) -> str:
 
 
 def area_message(history: History, patient: Patient, now_s: float, background: str | None = None) -> str:
-    """The area call's words: the story, the pairs, the conditions, the areas covered and the time (9.7, 1)."""
+    """The area call's words: the story, the pairs, the conditions, the areas covered and the time (9.7, 1). The areas
+    the fixed questions hold stand among the covered from the first call on (ruling 32)."""
     patterns = lay()
-    covered = _rows([fill_once(patterns["area"], area=area) for area, _ in history.covered], patterns)
+    covered = _rows([fill_once(patterns["area"], area=area) for area in history.told_covered()], patterns)
     used = history.time_counts_used(now_s)
     time = _time(history, patterns, now_s, used)
     if not used:                                   # the area call alone is told the areas her time allows (ruling 28)

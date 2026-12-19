@@ -40,7 +40,7 @@ def test_R11_the_two_calls_open_with_the_patient_line_and_are_built_from_the_fra
     question = pairs.question_message(found, PATIENT, OPEN, 0.0)
     assert area.startswith("The patient is a 34-year-old woman.\n\nWHAT THE PATIENT SAID FIRST:\nI have been tired")
     assert question.startswith("The patient is a 34-year-old woman.\n\nWHAT THE PATIENT SAID FIRST:\n")
-    assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A" in area and "AREAS ALBA HAS ALREADY COVERED:\n(none)" in area
+    assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A" in area and "AREAS ALBA HAS ALREADY COVERED:\n- Past illnesses" in area
     assert "QUESTIONS ALBA MAY NOT ASK:\n(none)" in question and "THE AREA ALBA IS IN NOW:\nGeneral health" in question
     assert "THE KIND OF QUESTION DUE:\nOPEN" in question
     line = "TIME:\nThis is a 15 minute consultation. Alba has 11 minutes of it for her questions, and 0 minutes have passed."
@@ -94,10 +94,10 @@ def test_ruling_25_her_first_area_is_the_presenting_problem_by_code():
 
 
 def test_ruling_2_closed_only_under_a_fifth_of_her_share():
-    found = made(15)                                  # her share 675 s; a fifth of it 135 s
+    found = made(15)                   # 675 s less 144 s for the fixed four and 10 s of signposts: 521 s; a fifth 104.2 s
     found.choose(["Skin"])
-    assert found.kind_due(675 - 136) == OPEN
-    assert found.kind_due(675 - 134) == CLOSED        # the first question of an area too
+    assert found.kind_due(521 - 105) == OPEN
+    assert found.kind_due(521 - 104) == CLOSED        # the first question of an area too
     assert alba_history.CLOSED_UNDER == 0.2
 
 
@@ -116,13 +116,13 @@ def test_ruling_26_both_calls_are_told_the_whole_time_her_share_and_the_minutes_
 
 
 def test_ruling_27_the_questions_her_time_allows_from_a_first_guess_of_36_seconds_then_the_pairs():
-    found = made(60)                                   # her share 2,700 s
-    assert alba_history.FIRST_GUESS_S == 36.0 and found.questions_allowed(0) == 75     # 10 questions in 6 minutes
+    found = made(60)                                   # her share 2,700 s less 13 fixed questions and 10 s
+    assert alba_history.FIRST_GUESS_S == 36.0 and found.questions_allowed(0) == 61     # 10 questions in 6 minutes
     found.choose(["Skin"])
     found.speak("Have you noticed any rash?", OPEN, 100.0)
     found.answered("No.", 140.0)                       # one pair of 40 s
-    assert found.questions_allowed(140.0) == 64
-    assert found.questions_allowed(2690.0) == 0 and found.time_counts_used(2690.0)     # rounded down (ruling 28)
+    assert found.questions_allowed(140.0) == 50
+    assert found.questions_allowed(2170.0) == 0 and found.time_counts_used(2170.0)     # rounded down (ruling 28)
 
 
 def test_ruling_24_a_bound_of_6_in_the_presenting_problem_and_4_in_each_other_area_spoken_questions_alone():
@@ -140,8 +140,8 @@ def test_ruling_24_a_bound_of_6_in_the_presenting_problem_and_4_in_each_other_ar
     assert found.allowance["Skin"] == 4 and (alba_history.BOUND_PRESENTING, alba_history.BOUND_OTHER) == (6, 4)
 
 
-def test_ruling_28_at_15_minutes_6_then_told_3_areas_each_with_its_full_bound_and_her_history_ends_inside_her_share():
-    found = made(15)                                   # her share 675 s; pairs of 36 s; no time for story or signposts here
+def test_ruling_28_at_15_minutes_6_then_told_2_areas_each_with_its_full_bound_and_her_history_ends_inside_her_share():
+    found = made(15)               # 675 s less the fixed four and their signposts: 521 s; pairs of 36 s; no time for the story here
     now = 0.0
 
     def ask(n):
@@ -156,21 +156,25 @@ def test_ruling_28_at_15_minutes_6_then_told_3_areas_each_with_its_full_bound_an
     found.begin()
     ask(6)
     told = [pairs.area_message(found, PATIENT, now)]
-    found.choose(["Skin", "Urinary", "General health", "Family history"])
-    for _ in range(3):
+    found.choose(["Skin", "Urinary", "General health", "Joints and muscles"])
+    for _ in range(2):
         ask(4)
         told.append(pairs.area_message(found, PATIENT, now))
-    assert found.allowance == {alba_history.PRESENTING: 6, "Skin": 4, "Urinary": 4, "General health": 4}
-    assert "Aim to finish on time. She has time for 3 more areas." in told[0]          # 459 s left: 12 questions
-    assert "She has time for 2 more areas." in told[1] and "She has time for 1 more area." in told[2]
-    assert told[3].endswith("TIME:\n" + pairs.lay()["time_used"])                     # 27 s left: fewer than 2
+    assert found.allowance == {alba_history.PRESENTING: 6, "Skin": 4, "Urinary": 4}
+    assert "Aim to finish on time. She has time for 2 more areas." in told[0]          # 305 s left: 8 questions
+    assert "She has time for 1 more area." in told[1]
+    assert told[2].endswith("TIME:\n" + pairs.lay()["time_used"])                     # 17 s left: fewer than 2
     assert "She has time" not in pairs.question_message(found, PATIENT, CLOSED, now)   # her question call is not told
+    # 2 or 3 questions allowed make 1 area; fewer than 2 count her share as used, and an area then has 2.
+    assert found.areas_allowed(521 - 72) == found.areas_allowed(521 - 108) == 1 and found.allowance_at("Skin", 521 - 71) == 2
+    assert found.allowance_at("Skin", 521 - 108) == 3 and not hasattr(alba_history, "FAIR_FLOOR")   # gone, not off (R31)
     found.choose([])
+    while (question := found.next_fixed()) is not None:
+        found.speak_fixed(question, now)
+        found.answered("A made-up answer.", now + 36.0)
+        now += 36.0
     found.end(alba_history.FINISHED, now)
     assert now == 648.0 < found.share_s and found.ended_after_share is False
-    # 2 or 3 questions allowed make 1 area; fewer than 2 count her share as used, and an area then has 2.
-    assert found.areas_allowed(675 - 72) == found.areas_allowed(675 - 108) == 1 and found.allowance_at("Skin", 675 - 71) == 2
-    assert found.allowance_at("Skin", 675 - 108) == 3 and not hasattr(alba_history, "FAIR_FLOOR")   # gone, not off (R31)
 
 
 def test_D42_the_wall_is_the_whole_intended_time():

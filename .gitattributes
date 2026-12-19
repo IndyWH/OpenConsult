@@ -50,6 +50,8 @@ openconsult/prompts/alba_question.prompt.txt -text
 # (ruling 22) are hashed by a test: Git never changes a byte of them.
 openconsult/alba/lists/self_harm.txt -text
 openconsult/alba/lists/guard_one.txt -text
+# The owner's fixed questions (15.16, ruling 32), hashed by a test too.
+openconsult/alba/lists/alba_fixed.json -text
 openconsult/bench/lists/doctor_words.txt -text
 # The account Why this model is hashed byte for byte by a test (15.13, ruling 30): Git never changes a byte of it.
 openconsult/web/why_this_model.md -text
