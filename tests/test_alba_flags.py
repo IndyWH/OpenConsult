@@ -1,6 +1,7 @@
 """The red-flag call (a trial by the owner's word of 19 Dec 2026, mail 20 of
-run 12b): made once, beside the first area call and on its words; its list
-is shown to her question call alone. Made sentences only."""
+run 12b; kept by ruling 36): made once, on the area call's words, when the
+first part of the presenting problem ends; its list is shown to her
+question call alone. Made sentences only."""
 
 import hashlib
 
@@ -38,28 +39,27 @@ def test_mail_20_the_two_files_are_the_approved_bytes_and_the_job_has_the_area_j
     assert (red.frames, red.max_tokens, red.timeout_s) == (area.frames, area.max_tokens, area.timeout_s)
 
 
-def test_mail_20_made_once_with_the_first_area_call_on_its_own_message_and_never_again(bench):  # noqa: F811
-    script = one_question(alba_question=[asked(Q1), ENDS, asked(Q2), ENDS], alba_area=[areas("Skin"), areas()],
+def test_mail_20_made_once_before_the_first_area_call_on_the_area_calls_message_and_never_again(bench):  # noqa: F811
+    script = one_question(alba_question=[asked(Q1), ENDS, ENDS, asked(Q2), ENDS], alba_area=[areas("Skin"), areas()],
                           alba_flags=[flags(F1)])
     whole, engine, writer = bench(script)
     sent = engine.calls_for("alba_flags")
     assert len(sent) == 1 and len(engine.calls_for("alba_area")) == 2
-    assert sent[0].user == engine.calls_for("alba_area")[0].user
-    first = kinds(writer).index("area")
-    assert kinds(writer)[first:first + 2] == ["area", "flags"] and kinds(writer).count("flags") == 1
-    stored = [writer.read(PLAN.id, labels(writer)[i]) for i in (first, first + 1)]
-    assert [c["together"] for c in stored] == ["flags", "area"] and stored[0]["both_ms"] == stored[1]["both_ms"] is not None
+    assert sent[0].user == engine.calls_for("alba_area")[0].user.replace(f"- {PRESENTING}\n", "")
+    first = kinds(writer).index("flags")
+    assert kinds(writer)[first:first + 3] == ["flags", "question", "area"] and kinds(writer).count("flags") == 1
+    assert [writer.read(PLAN.id, labels(writer)[i])["together"] for i in (first, first + 2)] == [None, None]
     assert whole["flags"] == {"asked": True, "questions": [F1]}
 
 
-def test_mail_20_when_the_bound_closes_the_problem_the_alarm_the_area_call_and_the_red_flag_call_go_together(bench):  # noqa: F811
+def test_mail_20_when_the_bound_ends_the_first_part_the_alarm_and_the_red_flag_call_go_together(bench):  # noqa: F811
     six = [Q1, Q2, Q3, Q4, "What were you doing when the made-up ache began?", "Who else at home has the made-up ache?"]
     _, _, writer = bench(one_question(teaching_patient=[said("A made-up story.")] + [said("A made-up answer.")] * 8,
                                       alba_question=[asked(q) for q in six], alba_flags=[flags(F1)]))
     at = kinds(writer).index("flags")
-    three = [writer.read(PLAN.id, name) for name in labels(writer)[at - 2:at + 1]]
-    assert [(c["kind"], c["together"]) for c in three] == [("alarm", "area"), ("area", "alarm"), ("flags", "alarm")]
-    assert len({c["both_ms"] for c in three}) == 1 and kinds(writer)[at + 1] == "assessment"
+    two = [writer.read(PLAN.id, name) for name in labels(writer)[at - 1:at + 1]]
+    assert [(c["kind"], c["together"]) for c in two] == [("alarm", "flags"), ("flags", "alarm")]
+    assert len({c["both_ms"] for c in two}) == 1 and kinds(writer)[at + 1] == "assessment"
 
 
 def test_mail_20_a_first_area_call_that_fails_is_asked_again_and_the_red_flag_call_is_not(bench):  # noqa: F811

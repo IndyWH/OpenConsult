@@ -89,7 +89,7 @@ def test_ruling_21_the_51_by_card_minutes_and_form_and_the_trial_two_outside_the
 def test_p3_ruling_25_after_the_story_one_pass_then_the_presenting_problem_by_code_and_her_question_alone(bench):
     whole, engine, writer = bench(one_question())
     assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-question", "005-patient",
-                              "006-alarm", "007-question", "008-assessment", "009-area", "010-flags"] + [
+                              "006-alarm", "007-question", "008-assessment", "009-flags", "010-area"] + [
         f"{11 + 3 * n + i:03d}-{kind}" for n in range(2) for i, kind in enumerate(("patient", "alarm", "assessment"))]
     first = writer.read(PLAN.id, "004-question")
     assert "THE AREA ALBA IS IN NOW:\n" + PRESENTING in first["user"] and "OPEN" in first["user"]
@@ -163,7 +163,7 @@ def test_ruling_17_the_question_first_form_is_sent_with_her_prompt_unchanged(ben
 def test_ruling_25_the_area_call_is_first_made_when_the_presenting_problem_closes_and_an_empty_list_finishes(bench):
     whole, engine, writer = bench(one_question())
     assert len(engine.calls_for("alba_area")) == 1 and whole["chosen"] == [[]]
-    assert "AREAS ALBA HAS ALREADY COVERED:\n- " + PRESENTING in writer.read(PLAN.id, "009-area")["user"]
+    assert "AREAS ALBA HAS ALREADY COVERED:\n- " + PRESENTING in writer.read(PLAN.id, "010-area")["user"]
     assert whole["for_the_doctor"]["ended"] == alba_history.FINISHED and not hasattr(alba_history, "NO_AREA")
 
 
@@ -182,7 +182,7 @@ def test_ruling_23_two_failed_tries_close_the_area_and_the_area_call_is_made(ben
     assert len(engine.calls_for("alba_area")) == 1 and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
 
 
-def test_ruling_24_the_bound_closes_the_area_with_no_question_call_and_the_alarm_goes_with_the_area_call(bench):
+def test_ruling_24_the_bound_ends_the_first_part_with_no_question_call_and_the_alarm_goes_with_the_red_flag_call(bench):
     six = [Q1, Q2, Q3, Q4, "What were you doing when the made-up ache began?", "Who else at home has the made-up ache?"]
     script = {"teaching_patient": [said("A made-up story.")] + [said("A made-up answer.")] * 6 + ANSWERS,
               "alba_area": [areas()], "alba_question": [asked(q) for q in six]}
@@ -190,7 +190,7 @@ def test_ruling_24_the_bound_closes_the_area_with_no_question_call_and_the_alarm
     assert [p["question"] for p in whole["pairs"]] == six + FIXED_TWO and len(engine.calls_for("alba_question")) == 6
     assert whole["covered"] == [{"area": PRESENTING, "opened": True, "closed": "bound"}] and whole["allowance"] == {PRESENTING: 6}
     last = labels(writer)[-10:-6]
-    assert [name.split("-")[1] for name in last] == ["alarm", "area", "flags", "assessment"]
+    assert [name.split("-")[1] for name in last] == ["alarm", "flags", "assessment", "area"]
     assert writer.read(PLAN.id, last[1])["together"] == "alarm" and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
 
 

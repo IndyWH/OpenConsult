@@ -84,7 +84,7 @@ def seconds(calls: dict, wholes: dict | None = None) -> dict:
     every = [c for found in calls.values() for c in found]
     together = [c for c in every if c["kind"] == "question" and c.get("together") == "alarm"]
     alone = [c for c in every if c["kind"] == "question" and c.get("together") is None]
-    alarms_beside = [c for c in every if c["kind"] == "alarm" and c.get("together") in ("question", "area")]
+    alarms_beside = [c for c in every if c["kind"] == "alarm" and c.get("together") in ("question", "area", "flags")]
     late = [c for c in alarms_beside if c["wall_ms"] > 2000]
     by_kind = {kind: stats([c["wall_ms"] for c in every if c["kind"] == kind])
                for kind in ("alarm", "assessment", "area", "flags", "question", "patient")}
@@ -101,19 +101,23 @@ def seconds(calls: dict, wholes: dict | None = None) -> dict:
 
 
 def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> list[int]:
-    """P4: from an answer to the next question fit to speak, every call of the wait added up: the alarm sent
-    together with her question call, or with the area call when the bound closed the area (ruling 24), and each
-    question call and area call after them, the first area call with the red-flag call beside it; not the assessment, which runs beside her, nor the pass on the story,
-    which stands for the passes while the story is told. The slots of the fixed questions are counted apart: there the
-    alarm is alone, and it is what she waits for (ruling 32)."""
+    """P4: from an answer to the next question fit to speak, every call of the wait added up: the question calls, the
+    red-flag call (ruling 37) and the area call, each with the alarm when that went with it, and calls sent together
+    once, by the longest; not the assessment, which runs beside her, nor the pass on the story, which stands for the
+    passes while the story is told. The slots of the fixed questions are counted apart: there the alarm is alone, and
+    it is what she waits for (ruling 32)."""
     waits = []
     for name, found in calls.items():
         spoken = (wholes or {}).get(name, {}).get("pairs", [])
         before_fixed = {p["n"] - 1 for p in spoken if p.get("fixed")}         # the answers that a fixed question follows
         by_answer: dict[int, int] = {}
+        last = None
         for c in found:
-            if c["kind"] in ("question", "area") and c["after_answer"] > 0:       # with what went beside it, the longest
-                by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + (c.get("both_ms") or c["wall_ms"])
+            if c["kind"] in ("question", "area", "flags") and c["after_answer"] > 0:
+                moment = (c["after_answer"], c.get("both_ms"))
+                if moment[1] is None or moment != last:   # else sent together with the call just counted
+                    by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + (moment[1] or c["wall_ms"])
+                last = moment
             elif c["kind"] == "alarm" and c.get("together") is None and c["after_answer"] in before_fixed:
                 by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + c["wall_ms"]
         waits += [ms for n, ms in by_answer.items() if (n in before_fixed) == fixed]
@@ -163,6 +167,7 @@ def interview_counts(whole: dict, calls: list[dict]) -> dict:
         "chosen_first": whole["chosen"][0] if whole["chosen"] else [], "area_calls": len(whole["chosen"]),
         "flags": [{"ok": c["ok"], "cut": c["failure"] == "too_long", "listed": len((c["answer"] or {}).get("questions") or []),
                    "wall_ms": c["wall_ms"]} for c in calls if c["kind"] == "flags"],       # the red-flag call, made once
+        "second_part": sum(bool(p.get("second")) for p in whole["pairs"]),       # questions spoken in it (ruling 37)
         "opened": opened, "periods_for_a_man": whole["patient"]["sex"] == "M" and "Periods and pregnancy" in opened,
         "pauses": sum(a["paused"] for a in whole["alarms"]), "alarm_keys": len({a["key"] for a in whole["alarms"]}),
         "alarms": [(a["place"], a["state"], a["paused"], a["late"]) for a in whole["alarms"]],

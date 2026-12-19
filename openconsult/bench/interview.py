@@ -133,6 +133,11 @@ def result_of(stored: dict) -> Result:
                   stored["wall_ms"], stored["prompt_tokens"], stored["output_tokens"])
 
 
+def listed(flags: dict) -> list[str] | None:
+    """The red-flag call's list as its reply gives it; None when the call failed or its reply was cut."""
+    return (flags["answer"].get("questions") or []) if flags["ok"] else None
+
+
 class Interview:
     def __init__(self, door: Door, record: ModelCalls, writer: ResultWriter, plan: Plan, card: dict,
                  doctor: str = DOCTOR, log: Callable = print):
@@ -151,7 +156,7 @@ class Interview:
         self.alarms: list[dict] = []
         self.replies: list[dict] = []
         self.dropped_areas: list[list[str]] = []
-        self.area_due = False             # the bound closed an area after an answer: the area call comes next
+        self.area_due = False             # the bound ended an area, or the first part of one, after an answer
 
     # ----------------------------------------------------------- one call
 
@@ -217,15 +222,9 @@ class Interview:
             self.writer.write(self.plan.id, names[i], held[i])
         return held
 
-    def _area_call(self, *beside: tuple[str, str]) -> list[dict]:
-        """The area call after what goes beside it. The first of her history takes the red-flag call with it, sent the
-        same words, so that the patient waits for the longest and not for each (a trial, 19 Dec 2026)."""
-        user = pairs.area_message(self.history, self.patient, self.now)
-        if not self.history.flags_asked:
-            *found, flags = self._together(*beside, ("area", user), ("flags", user))
-            self.history.flagged((flags["answer"].get("questions") or []) if flags["ok"] else None)
-            return found
-        return self._together(*beside, ("area", user)) if beside else [self._one("area", user)]
+    def _area_words(self) -> str:
+        """The area call's message at this moment, and the red-flag call's, which is sent the same words (ruling 36)."""
+        return pairs.area_message(self.history, self.patient, self.now)
 
     # ------------------------------------------------------- the patient
 
@@ -291,7 +290,7 @@ class Interview:
         the plan, item 3): after an empty list, or one with every area covered, or the call failing twice, the fixed
         questions follow (ruling 32)."""
         while True:
-            stored = stored or self._area_call()[0]
+            stored = stored or self._one("area", self._area_words())
             if not stored["ok"]:
                 if self.history.area_failed():
                     self.history.begin_fixed(alba_history.AREA_FAILED)
@@ -333,25 +332,35 @@ class Interview:
         answer = stored["answer"]
         if answer.get("nothing_more"):
             self.history.attempt(answer.get("question") or None, "nothing_more", kind)
-            self.history.close_area(alba_history.NOTHING_MORE)
-            self._areas()
+            self._ends(alba_history.NOTHING_MORE)
             return False
         question = answer.get("question")
         verdict = self.history.judge(question)
         if verdict.held:
             self.history.attempt(question, "held", kind, verdict)
             if self.history.slot_held_out():
-                self.history.close_area(alba_history.THREE_HOLDS)
-                self._areas()
+                self._ends(alba_history.THREE_HOLDS)
             return False
         if not verdict.ok:
             self.history.attempt(question, "refused", kind, verdict)
             return self._failed_try()
         self._answer_to(self.history.speak(question, kind, self.now, verdict))
-        if self.history.bound_reached():              # closed by code, with no question call (ruling 24)
-            self.history.close_area(alba_history.BOUND)
+        if self.history.bound_reached():              # ended by code, with no question call (ruling 24)
+            if not self.history.in_first():
+                self.history.close_area(alba_history.BOUND)
             self.area_due = True
         return True
+
+    def _ends(self, how: str) -> None:
+        """An area ends with no answer waiting for its alarm. The first part of the presenting problem ends with the
+        red-flag call, sent alone, and the second part follows when it lists any (ruling 37); else the area closes and
+        the area call is made."""
+        if self.history.in_first():
+            if self.history.first_part_ended(how, listed(self._one("flags", self._area_words()))):
+                return
+        else:
+            self.history.close_area(how)
+        self._areas()
 
     def _answer_to(self, pair: alba_history.Pair) -> None:
         line = f"{pair.signpost} {pair.question}" if pair.signpost else pair.question
@@ -375,21 +384,22 @@ class Interview:
         return True
 
     def _area_after_answer(self) -> bool:
-        """The bound closed the area after an answer: the alarm for that answer goes together with the area call
-        (R30), then the assessment; a pause here drops nothing, as no question waits. Her next question goes alone."""
-        self.area_due = False
+        """The bound ended an area after an answer: the alarm for that answer goes together with the area call (R30), or
+        with the red-flag call at the end of the first part of the presenting problem (ruling 37), then the assessment;
+        a pause here drops nothing, as no question waits. Her next question goes alone."""
+        self.area_due, first = False, self.history.in_first()
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
-        alarm, area = self._area_call(("alarm", alarm_text))
+        alarm, found = self._together(("alarm", alarm_text), ("flags" if first else "area", self._area_words()))
         self._alarm_pauses(alarm)
         self._settle(alarm, self._one("assessment", assessment_text))
-        self._areas(area)
+        if not (first and self.history.first_part_ended(alba_history.BOUND, listed(found))):
+            self._areas(None if first else found)
         return False
 
     def _failed_try(self) -> bool:
         """Two failed tries in a slot close the area, not her history, and the area call is made (ruling 23)."""
         if self.history.slot_failed_out():
-            self.history.close_area(alba_history.TWO_FAILED)
-            self._areas()
+            self._ends(alba_history.TWO_FAILED)
         return False
 
     def _whole(self, hand_over: str, ended_at: float) -> dict:
@@ -403,6 +413,8 @@ class Interview:
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
                 "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
                 "listed": found.listed, "flags": {"asked": found.flags_asked, "questions": found.flags},
+                "second_part": {"begun": found.second_begun, "first_ended": found.first_ended,
+                                "allowance": found.second_allowance},
                 "alarms": self.alarms, "replies": self.replies,
                 "for_the_doctor": found.for_the_doctor(), "ended_at_s": ended_at, "hand_over": hand_over,
                 "history_s": self.now, "calls": self.step}

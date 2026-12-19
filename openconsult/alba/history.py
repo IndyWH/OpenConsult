@@ -8,6 +8,8 @@ judge each one.
 Her history has five parts in this order (ruling 32): the problem, the
 areas it needs, and then the fixed questions of fixed.py, which code asks:
 the routine round, the patient's own worries and one last open question.
+The problem itself has two: what she asks of it first, and then its red
+flags, when the red-flag call lists any (ruling 37).
 
 The object never reads the machine's clock: every moment is given to it,
 in seconds from the invitation, so a test and the bench can drive it. The
@@ -32,6 +34,7 @@ ALLOWANCE_WHEN_USED = 2       # an area opened once her share counts as used (ru
 WORDS_PER_S = 2.5             # spoken words, both speakers: the made clock of the bench, and the signposts kept back
 # The owner's bound on the questions she speaks in an area (ruling 24).
 BOUND_PRESENTING, BOUND_OTHER = 6, 4
+BOUND_SECOND = 4              # and in the second part of the presenting problem, its red flags (ruling 37)
 
 OPEN, CLOSED = "open", "closed"
 FINISHED, WALL, AREA_FAILED = "finished", "wall", "area_failed"
@@ -55,6 +58,7 @@ class Pair:
     answer: str | None = None     # None: no answer was written
     answered_at_s: float | None = None
     fixed: str | None = None      # the id of a fixed question, None for one a call wrote (ruling 32)
+    second: bool = False          # spoken in the second part of the presenting problem (ruling 37)
 
     @property
     def seconds(self) -> float | None:
@@ -91,8 +95,11 @@ class History:
         self.listed: list[str] = []              # every name the panel has listed so far (guard two)
         self.newest: list[str] = []              # the newest assessment's names
         self.considered: list[str] = []          # and its questions to ask, shown to her question call alone
-        self.flags_asked = False                 # the red-flag call is made once in a history (a trial, 19 Dec 2026)
+        self.flags_asked = False                 # the red-flag call is made once in a history (ruling 36)
         self.flags: list[str] | None = None      # its list, None when it was not made or failed
+        self.second_begun = False                # the second part of the presenting problem (ruling 37)
+        self.first_ended: str | None = None      # how its first part ended; how the area closed is in closed_how
+        self.second_allowance: int | None = None
         self.fixed_to_ask = fixed.asked_at(intended_minutes)     # parts 3 to 5, those still to ask (ruling 32)
         self.fixed_areas = fixed.areas(intended_minutes)         # and the areas they hold, the model's no longer
         self.fixed_begun = False
@@ -194,19 +201,23 @@ class History:
 
     def allowance_at(self, area: str, now_s: float) -> int:
         """Ruling 28: an area opened has its full bound (ruling 24), or the questions her time still allows when that
-        is less; 2 once her share counts as used."""
+        is less; 2 once her share counts as used. The second part of the presenting problem is reckoned the same way."""
         if self.time_counts_used(now_s):
             return ALLOWANCE_WHEN_USED
-        return min(BOUND_PRESENTING if area == PRESENTING else BOUND_OTHER, self.questions_allowed(now_s))
+        bound = BOUND_SECOND if self.in_second() else BOUND_PRESENTING if area == PRESENTING else BOUND_OTHER
+        return min(bound, self.questions_allowed(now_s))
 
     def bound_reached(self) -> bool:
         """Only a question she spoke counts toward the bound: not one refused, held or dropped by an alarm."""
+        if self.in_second():
+            return self.second_allowance is not None and sum(pair.second for pair in self.pairs) >= self.second_allowance
         area = self.current
         return area in self.allowance and sum(1 for pair in self.pairs if pair.area == area) >= self.allowance[area]
 
     def kind_due(self, now_s: float) -> str:
-        """Open first in each area, then closed (ruling 2); closed only under a fifth of her share left."""
-        if self.left_s(now_s) < CLOSED_UNDER * self.own_share_s():
+        """Open first in each area, then closed (ruling 2); closed only under a fifth of her share left, and for the red
+        flags of the second part (ruling 37)."""
+        if self.in_second() or self.left_s(now_s) < CLOSED_UNDER * self.own_share_s():
             return CLOSED
         return CLOSED if self.opened(self.current or "") else OPEN
 
@@ -254,8 +265,11 @@ class History:
 
     def speak(self, question: str, kind: str, now_s: float, verdict: questions.Verdict | None = None) -> Pair:
         """She speaks the question, with the signpost when it opens an area; the pair waits for its answer."""
-        pair = Pair(len(self.pairs) + 1, question, self.current or "", kind, self.signpost(), now_s)
-        if pair.area not in self.allowance:                 # the moment the area is opened
+        pair = Pair(len(self.pairs) + 1, question, self.current or "", kind, self.signpost(), now_s, second=self.in_second())
+        if pair.second:
+            if self.second_allowance is None:               # the moment the second part's first question is spoken
+                self.second_allowance = self.allowance_at(pair.area, now_s)
+        elif pair.area not in self.allowance:               # the moment the area is opened
             self.allowance[pair.area] = self.allowance_at(pair.area, now_s)
         self.attempt(question, "spoken", kind, verdict)
         self.pairs.append(pair)
@@ -266,10 +280,31 @@ class History:
         """The red-flag call's list as its reply gives it, or None when it failed: no list, and her history goes on."""
         self.flags_asked, self.flags = True, None if questions is None else list(questions)
 
+    # ------------------------------------- the two parts of the presenting problem
+
+    def in_first(self) -> bool:
+        """The presenting problem stands open and its red-flag call is still to come, when this first part ends."""
+        return self.current == PRESENTING and not self.flags_asked
+
+    def in_second(self) -> bool:
+        return self.second_begun and self.current == PRESENTING
+
+    def first_part_ended(self, how: str, questions: list[str] | None) -> bool:
+        """Ruling 37: with a red flag on the list she stays in the area for a second part, and True is given back; with
+        none, or with no list, the area closes as its first part ended."""
+        self.flagged(questions)
+        self.first_ended = how
+        if not self.flags:
+            self.close_area(how)
+            return False
+        self.second_begun = True
+        self._new_slot()
+        return True
+
     def shown_considered(self) -> list[str]:
         """What her question call is shown as considered: the newest assessment's questions, then those of the red-flag
-        list that do not stand there already, letter for letter."""
-        shown = list(self.considered)
+        list that do not stand there already, letter for letter; in the second part the red-flag list alone."""
+        shown = [] if self.in_second() else list(self.considered)
         for question in self.flags or []:
             if question not in shown:
                 shown.append(question)
