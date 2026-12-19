@@ -91,6 +91,8 @@ class History:
         self.listed: list[str] = []              # every name the panel has listed so far (guard two)
         self.newest: list[str] = []              # the newest assessment's names
         self.considered: list[str] = []          # and its questions to ask, shown to her question call alone
+        self.flags_asked = False                 # the red-flag call is made once in a history (a trial, 19 Dec 2026)
+        self.flags: list[str] | None = None      # its list, None when it was not made or failed
         self.fixed_to_ask = fixed.asked_at(intended_minutes)     # parts 3 to 5, those still to ask (ruling 32)
         self.fixed_areas = fixed.areas(intended_minutes)         # and the areas they hold, the model's no longer
         self.fixed_begun = False
@@ -259,6 +261,19 @@ class History:
         self.pairs.append(pair)
         self._new_slot()
         return pair
+
+    def flagged(self, questions: list[str] | None) -> None:
+        """The red-flag call's list as its reply gives it, or None when it failed: no list, and her history goes on."""
+        self.flags_asked, self.flags = True, None if questions is None else list(questions)
+
+    def shown_considered(self) -> list[str]:
+        """What her question call is shown as considered: the newest assessment's questions, then those of the red-flag
+        list that do not stand there already, letter for letter."""
+        shown = list(self.considered)
+        for question in self.flags or []:
+            if question not in shown:
+                shown.append(question)
+        return shown
 
     def next_fixed(self) -> fixed.Question | None:
         """The next of parts 3 to 5, or None when none is left. One she has asked already, by the rule for her own

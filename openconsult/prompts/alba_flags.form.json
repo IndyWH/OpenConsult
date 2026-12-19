@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "questions": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "reasoning",
+    "questions"
+  ]
+}

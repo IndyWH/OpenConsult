@@ -89,8 +89,8 @@ def test_ruling_21_the_51_by_card_minutes_and_form_and_the_trial_two_outside_the
 def test_p3_ruling_25_after_the_story_one_pass_then_the_presenting_problem_by_code_and_her_question_alone(bench):
     whole, engine, writer = bench(one_question())
     assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-question", "005-patient",
-                              "006-alarm", "007-question", "008-assessment", "009-area"] + [
-        f"{10 + 3 * n + i:03d}-{kind}" for n in range(2) for i, kind in enumerate(("patient", "alarm", "assessment"))]
+                              "006-alarm", "007-question", "008-assessment", "009-area", "010-flags"] + [
+        f"{11 + 3 * n + i:03d}-{kind}" for n in range(2) for i, kind in enumerate(("patient", "alarm", "assessment"))]
     first = writer.read(PLAN.id, "004-question")
     assert "THE AREA ALBA IS IN NOW:\n" + PRESENTING in first["user"] and "OPEN" in first["user"]
     assert first["together"] is None
@@ -189,8 +189,8 @@ def test_ruling_24_the_bound_closes_the_area_with_no_question_call_and_the_alarm
     whole, engine, writer = bench(script)
     assert [p["question"] for p in whole["pairs"]] == six + FIXED_TWO and len(engine.calls_for("alba_question")) == 6
     assert whole["covered"] == [{"area": PRESENTING, "opened": True, "closed": "bound"}] and whole["allowance"] == {PRESENTING: 6}
-    last = labels(writer)[-9:-6]
-    assert [name.split("-")[1] for name in last] == ["alarm", "area", "assessment"]
+    last = labels(writer)[-10:-6]
+    assert [name.split("-")[1] for name in last] == ["alarm", "area", "flags", "assessment"]
     assert writer.read(PLAN.id, last[1])["together"] == "alarm" and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
 
 

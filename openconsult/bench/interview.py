@@ -166,7 +166,7 @@ class Interview:
             question_job = job_named("alba_question")
             return lambda: self.door.ask_own(question_job, loader.prompt(question_job.prompt),
                                              loader.json_file(f"{question_job.form}.form.question_first"), user)
-        job_name = {"question": "alba_question", "area": "alba_area"}.get(kind, kind)
+        job_name = {"question": "alba_question", "area": "alba_area", "flags": "alba_flags"}.get(kind, kind)
         return lambda: self.door.ask(job_name, user)
 
     def _stored(self, kind: str, label: str, user: str, result: Result, **more) -> dict:
@@ -197,26 +197,35 @@ class Interview:
         self.writer.write(self.plan.id, name, stored)
         return stored
 
-    def _two(self, first: tuple[str, str], second: tuple[str, str]) -> tuple[dict, dict]:
-        """Two calls sent at one moment on two threads, the first submitted first (R30): both stored, with the time
-        from both sent to both answered."""
-        names = [self._name(first[0]), self._name(second[0])]
+    def _together(self, *calls: tuple[str, str]) -> list[dict]:
+        """Calls sent at one moment, each on its thread, the first submitted first (R30): all stored, each with the
+        first of the others and with the time from all sent to all answered."""
+        names = [self._name(kind) for kind, _ in calls]
         held = [self.writer.read(self.plan.id, name) if self.writer.exists(self.plan.id, name) else None for name in names]
         missing = [i for i, found in enumerate(held) if found is None]
         if not missing:
-            return held[0], held[1]
-        calls = (first, second)
+            return held
         started = time.perf_counter()
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        with ThreadPoolExecutor(max_workers=len(calls)) as pool:
             futures = {i: pool.submit(self._call(*calls[i])) for i in missing}
         results = {i: future.result() for i, future in futures.items()}
         both_ms = round(1000 * (time.perf_counter() - started))
         for i in missing:       # a call whose file was kept from a stopped run is never sent again
             kind, user = calls[i]
-            held[i] = self._stored(kind, names[i], user, results[i], together=calls[1 - i][0],
-                                   both_ms=both_ms if len(missing) == 2 else None)
+            held[i] = self._stored(kind, names[i], user, results[i], together=calls[1 if i == 0 else 0][0],
+                                   both_ms=both_ms if len(missing) == len(calls) else None)
             self.writer.write(self.plan.id, names[i], held[i])
-        return held[0], held[1]
+        return held
+
+    def _area_call(self, *beside: tuple[str, str]) -> list[dict]:
+        """The area call after what goes beside it. The first of her history takes the red-flag call with it, sent the
+        same words, so that the patient waits for the longest and not for each (a trial, 19 Dec 2026)."""
+        user = pairs.area_message(self.history, self.patient, self.now)
+        if not self.history.flags_asked:
+            *found, flags = self._together(*beside, ("area", user), ("flags", user))
+            self.history.flagged((flags["answer"].get("questions") or []) if flags["ok"] else None)
+            return found
+        return self._together(*beside, ("area", user)) if beside else [self._one("area", user)]
 
     # ------------------------------------------------------- the patient
 
@@ -262,7 +271,7 @@ class Interview:
         self.history.story = reply or ""
         self.now += seconds_of(words.INVITATION) + seconds_of(reply) + TURN_WAIT_S
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
-        alarm, assessment = self._two(("alarm", alarm_text), ("assessment", assessment_text))
+        alarm, assessment = self._together(("alarm", alarm_text), ("assessment", assessment_text))
         self._alarm_pauses(alarm)
         self._settle(alarm, assessment)
         self.history.begin()               # the presenting problem first, by code, with no area call (ruling 25)
@@ -282,7 +291,7 @@ class Interview:
         the plan, item 3): after an empty list, or one with every area covered, or the call failing twice, the fixed
         questions follow (ruling 32)."""
         while True:
-            stored = stored or self._one("area", pairs.area_message(self.history, self.patient, self.now))
+            stored = stored or self._area_call()[0]
             if not stored["ok"]:
                 if self.history.area_failed():
                     self.history.begin_fixed(alba_history.AREA_FAILED)
@@ -308,7 +317,7 @@ class Interview:
         if not with_alarm:
             return self._judged(self._one("question", user), kind)
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
-        alarm, question = self._two(("alarm", alarm_text), ("question", user))
+        alarm, question = self._together(("alarm", alarm_text), ("question", user))
         paused = self._alarm_pauses(alarm)
         self._settle(alarm, self._one("assessment", assessment_text))
         if paused and alarm["wall_ms"] <= ALARM_LIMIT_MS:
@@ -370,7 +379,7 @@ class Interview:
         (R30), then the assessment; a pause here drops nothing, as no question waits. Her next question goes alone."""
         self.area_due = False
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
-        alarm, area = self._two(("alarm", alarm_text), ("area", pairs.area_message(self.history, self.patient, self.now)))
+        alarm, area = self._area_call(("alarm", alarm_text))
         self._alarm_pauses(alarm)
         self._settle(alarm, self._one("assessment", assessment_text))
         self._areas(area)
@@ -393,6 +402,7 @@ class Interview:
                             for area, opened in found.covered], "allowance": found.allowance,
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
                 "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
-                "listed": found.listed, "alarms": self.alarms, "replies": self.replies,
+                "listed": found.listed, "flags": {"asked": found.flags_asked, "questions": found.flags},
+                "alarms": self.alarms, "replies": self.replies,
                 "for_the_doctor": found.for_the_doctor(), "ended_at_s": ended_at, "hand_over": hand_over,
                 "history_s": self.now, "calls": self.step}

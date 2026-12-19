@@ -82,6 +82,9 @@ APPROVED_BYTES = {
     "alba_question.frame": "1002dbd7a7bbe5d2b02f09d35f6f8f691312bb8019a188329894e4b5f9bb6916",
     "alba_question.form": "a12344c1ac258dc642736a40c755ba3970157ea75887e5f3b24975ae628f6d3f",
     "alba_question.form.question_first": "99ac1b39b4ec4f37b078958fbe09d8c3afaeaac19d6fa1bc886c7f5f52f2c60b",
+    # The red-flag call, a trial by the owner's word of 19 Dec 2026: its prompt and its form; its message is the area call's.
+    "alba_flags": "085104d6b8621b8c7a9cd731a3deed61ad494d3968b6b21cb222acec57c5e1b6",
+    "alba_flags.form": "efe81da6e825bf7e06630e3fa69794c18332d276a86078c7925e54156bc7fd75",
     "alba.layout": "0b83421eb0ccb16613cef563ea5bb499224493e19b62f9a248b205b04c150164",
 }
 

@@ -70,11 +70,11 @@ def area_message(history: History, patient: Patient, now_s: float, background: s
 
 
 def question_message(history: History, patient: Patient, kind: str, now_s: float, background: str | None = None) -> str:
-    """The question call's words: the same, and the questions she may not ask, the questions the panel considers (a
-    trial by the owner's word of 19 Dec 2026), the area and the kind due (9.2, 3)."""
+    """The question call's words: the same, and the questions she may not ask, the questions considered (the
+    panel's, and the red-flag list after them), the area and the kind due (9.2, 3)."""
     patterns = lay()
     barred = _rows([fill_once(patterns["barred"], question=question) for question in history.barred], patterns)
-    considered = _rows([fill_once(patterns["considered"], question=question) for question in history.considered], patterns)
+    considered = _rows([fill_once(patterns["considered"], question=question) for question in history.shown_considered()], patterns)
     return _sent(fill_once(loader.frame("alba_question"), story=_story(history, patterns),
                            pairs=pairs_text(history, patterns), barred=barred, conditions=_conditions(history, patterns),
                            considered=considered, area=history.current or patterns["empty"],

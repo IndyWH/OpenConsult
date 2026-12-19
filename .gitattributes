@@ -42,6 +42,8 @@ openconsult/prompts/alba.layout.json -text
 openconsult/prompts/alba_area.form.json -text
 openconsult/prompts/alba_area.frame.txt -text
 openconsult/prompts/alba_area.prompt.txt -text
+openconsult/prompts/alba_flags.form.json -text
+openconsult/prompts/alba_flags.prompt.txt -text
 openconsult/prompts/alba_question.form.json -text
 openconsult/prompts/alba_question.form.question_first.json -text
 openconsult/prompts/alba_question.frame.txt -text

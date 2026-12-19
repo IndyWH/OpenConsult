@@ -131,6 +131,12 @@ JOBS = {
         on_failure="Alba asks for her question once more; if that fails too, the area she is in is closed and she "
                    "moves on to the next (ruling 23).",
     ),
+    # The red-flag call, a trial by the owner's word of 19 Dec 2026: the area call's own message and its limits.
+    "alba_flags": Job(
+        name="alba_flags", prompt="alba_flags", form="alba_flags", frames=("alba_area",),
+        max_tokens=600, timeout_s=20.0,
+        on_failure="Her history goes on with no red-flag list. Nothing is asked a second time.",
+    ),
     # The note (15.10, The note): the transcript alone, no patient line (D3).
     "note": Job(
         name="note", prompt="note", form="note", frames=("note",),
