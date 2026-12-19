@@ -41,9 +41,9 @@ def asked_at(minutes: int) -> list[Question]:
     return [found for found in every_question() if found.at_every_length or not short]
 
 
-def areas() -> tuple[str, ...]:
-    """The areas the fixed questions hold: no area call opens them (ruling 32)."""
-    return tuple(dict.fromkeys(found.area for found in every_question()))
+def areas(minutes: int) -> tuple[str, ...]:
+    """The areas one consultation's own set holds: no area call opens them there (rulings 32 and 33)."""
+    return tuple(dict.fromkeys(found.area for found in asked_at(minutes)))
 
 
 def signpost(found: Question) -> str | None:

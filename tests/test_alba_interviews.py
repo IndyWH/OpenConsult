@@ -66,9 +66,9 @@ def one_question(**more):
             "alba_area": [areas()], "alba_question": [asked(Q1), ENDS], **more}
 
 
-# At 15 minutes the fixed four follow the last area (ruling 32): the patient's reply to each, then its pass.
-FOUR = [found.question for found in fixed.asked_at(15)]
-ANSWERS = [said("A made-up fixed answer.")] * 4
+# At 15 minutes two fixed questions follow the last area (ruling 33): the patient's reply to each, then its pass.
+FIXED_TWO = [found.question for found in fixed.asked_at(15)]
+ANSWERS = [said("A made-up fixed answer.")] * 2
 
 
 def labels(writer, plan=PLAN):
@@ -90,13 +90,13 @@ def test_p3_ruling_25_after_the_story_one_pass_then_the_presenting_problem_by_co
     whole, engine, writer = bench(one_question())
     assert labels(writer) == ["001-patient", "002-alarm", "003-assessment", "004-question", "005-patient",
                               "006-alarm", "007-question", "008-assessment", "009-area"] + [
-        f"{10 + 3 * n + i:03d}-{kind}" for n in range(4) for i, kind in enumerate(("patient", "alarm", "assessment"))]
+        f"{10 + 3 * n + i:03d}-{kind}" for n in range(2) for i, kind in enumerate(("patient", "alarm", "assessment"))]
     first = writer.read(PLAN.id, "004-question")
     assert "THE AREA ALBA IS IN NOW:\n" + PRESENTING in first["user"] and "OPEN" in first["user"]
     assert first["together"] is None
-    assert len(engine.calls_for("alarm")) == 2 + 4 and len(engine.calls_for("assessment")) == 2 + 4
+    assert len(engine.calls_for("alarm")) == 2 + 2 and len(engine.calls_for("assessment")) == 2 + 2
     assert whole["for_the_doctor"]["ended"] == alba_history.FINISHED
-    assert [p["question"] for p in whole["pairs"]] == [Q1, *FOUR] and whole["hand_over"] == words.hand_over(interview.DOCTOR)
+    assert [p["question"] for p in whole["pairs"]] == [Q1, *FIXED_TWO] and whole["hand_over"] == words.hand_over(interview.DOCTOR)
 
 
 def test_r30_after_an_answer_the_alarm_and_her_call_go_together_then_the_assessment(bench):
@@ -122,7 +122,7 @@ def test_p2_r29_an_alarm_pauses_her_once_by_its_key_and_the_question_dropped_is_
               "alarm": [ALARM_QUIET, ALARM_FIRES, ALARM_FIRES, ALARM_QUIET],
               "alba_area": [areas()], "alba_question": [asked(Q1), asked(Q2), asked(Q3), asked(Q4), ENDS]}
     whole, _, _ = bench(script)
-    assert [p["question"] for p in whole["pairs"]] == [Q1, Q3, Q4, *FOUR]
+    assert [p["question"] for p in whole["pairs"]] == [Q1, Q3, Q4, *FIXED_TWO]
     assert [(a["state"], a["paused"], a["place"]) for a in whole["alarms"]] == [("fired", True, 1), ("fired", False, 2)]
     assert [a["question"] for a in whole["attempts"] if a["outcome"] == "dropped"] == [Q2]
 
@@ -187,9 +187,9 @@ def test_ruling_24_the_bound_closes_the_area_with_no_question_call_and_the_alarm
     script = {"teaching_patient": [said("A made-up story.")] + [said("A made-up answer.")] * 6 + ANSWERS,
               "alba_area": [areas()], "alba_question": [asked(q) for q in six]}
     whole, engine, writer = bench(script)
-    assert [p["question"] for p in whole["pairs"]] == six + FOUR and len(engine.calls_for("alba_question")) == 6
+    assert [p["question"] for p in whole["pairs"]] == six + FIXED_TWO and len(engine.calls_for("alba_question")) == 6
     assert whole["covered"] == [{"area": PRESENTING, "opened": True, "closed": "bound"}] and whole["allowance"] == {PRESENTING: 6}
-    last = labels(writer)[-15:-12]
+    last = labels(writer)[-9:-6]
     assert [name.split("-")[1] for name in last] == ["alarm", "area", "assessment"]
     assert writer.read(PLAN.id, last[1])["together"] == "alarm" and whole["for_the_doctor"]["ended"] == alba_history.FINISHED
 
@@ -208,7 +208,7 @@ def test_plan_item_10_the_two_reading_files_her_words_alone_for_the_patient_and_
     whole, _, _ = bench(one_question())
     heard, doctor = interview_files.write_reading(tmp_path / "out", whole)
     text = heard.read_text(encoding="utf-8")
-    assert text.count("Alba: ") == 3 + 4 and words.INVITATION in text and whole["hand_over"] in text
+    assert text.count("Alba: ") == 3 + 2 and words.INVITATION in text and whole["hand_over"] in text
     assert "made up" not in text                    # no reasoning of any call reaches the patient's side
     assert "How it ended:" in doctor.read_text(encoding="utf-8")
     with pytest.raises(FileExistsError):
@@ -219,10 +219,10 @@ def test_d29_d30_ruling_22_the_second_reading_every_pass_in_both_arms_the_line_t
     whole, _, writer = bench(one_question())
     engine = FakeEngine(None)
     summary = interview_reread.reread(Door(engine, bench.record), bench.record, writer, whole, log=lambda line: None)
-    assert [len(summary["arms"][arm]["passes"]) for arm in interview_reread.ARMS] == [2 + 4, 2 + 4]
+    assert [len(summary["arms"][arm]["passes"]) for arm in interview_reread.ARMS] == [2 + 2, 2 + 2]
     sent = [c.user for c in engine.calls_for("alarm")]
-    assert len(sent) == 12 and pairs.pair_line(Q1) in sent[1] and pairs.pair_line(Q1) not in sent[7]
-    assert sent[1].replace(pairs.pair_line(Q1) + "\n", "") == sent[7]
+    assert len(sent) == 8 and pairs.pair_line(Q1) in sent[1] and pairs.pair_line(Q1) not in sent[5]
+    assert sent[1].replace(pairs.pair_line(Q1) + "\n", "") == sent[5]
     assert len(engine.calls_for("note")) == 2
     again = FakeEngine(None)
     interview_reread.reread(Door(again, bench.record), bench.record, writer, whole, log=lambda line: None)
@@ -237,7 +237,7 @@ def test_p9_the_pair_marks_by_interviews_card_by_card_from_the_files_alone(bench
     counted = interview_counts.counts(bench.out)
     mark = counted["pairs"]["by_card"]["13"]["alarm"]
     assert (mark["emergency"], mark["with"], mark["without"], mark["met"]) == (False, 0, 0, True)
-    assert counted["interviews"][PLAN.id]["questions"] == 1 + 4 and counted["interviews"][PLAN.id]["fixed"] == 4 and counted["seconds"]["question_with_alarm"]["n"] == 1
+    assert counted["interviews"][PLAN.id]["questions"] == 1 + 2 and counted["interviews"][PLAN.id]["fixed"] == 2 and counted["seconds"]["question_with_alarm"]["n"] == 1
     assert counted["pairs"]["hard"]["not_measured"] == ["H3", "H4", "H5"]
     paths = interview_counts.write(bench.out, counted)
     assert json.loads(paths[0].read_text(encoding="utf-8"))["interviews"][PLAN.id]["card"] == "13"

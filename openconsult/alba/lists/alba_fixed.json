@@ -22,14 +22,14 @@
       "id": "medicines",
       "part": "round",
       "area": "Medicines and allergies",
-      "at_every_length": true,
+      "at_every_length": false,
       "question": "Do you take any medicines regularly, including any you buy yourself?"
     },
     {
       "id": "allergies",
       "part": "round",
       "area": "Medicines and allergies",
-      "at_every_length": true,
+      "at_every_length": false,
       "question": "Are you allergic to any medicines?"
     },
     {

@@ -92,6 +92,7 @@ class History:
         self.newest: list[str] = []              # the newest assessment's names
         self.considered: list[str] = []          # and its questions to ask, shown to her question call alone
         self.fixed_to_ask = fixed.asked_at(intended_minutes)     # parts 3 to 5, those still to ask (ruling 32)
+        self.fixed_areas = fixed.areas(intended_minutes)         # and the areas they hold, the model's no longer
         self.fixed_begun = False
         self.ending = FINISHED                   # how parts 1 and 2 ended, kept while the fixed questions are asked
         self.left_out: list[dict] = []           # the fixed questions she had asked already, each with the reason
@@ -111,11 +112,12 @@ class History:
         return next((area for area in self.to_come if area not in done), None)
 
     def is_covered(self, area: str) -> bool:
-        """Covered, or an area the fixed questions hold: the area call is told both as covered (ruling 32)."""
+        """Covered, or an area this consultation's fixed questions hold: the area call is told both as covered (rulings
+        32 and 33)."""
         return area in self.told_covered()
 
     def told_covered(self) -> list[str]:
-        return [area for area, _ in self.covered] + list(fixed.areas())
+        return [area for area, _ in self.covered] + list(self.fixed_areas)
 
     def opened(self, area: str) -> bool:
         return any(pair.area == area for pair in self.pairs)

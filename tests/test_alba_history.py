@@ -40,7 +40,7 @@ def test_R11_the_two_calls_open_with_the_patient_line_and_are_built_from_the_fra
     question = pairs.question_message(found, PATIENT, OPEN, 0.0)
     assert area.startswith("The patient is a 34-year-old woman.\n\nWHAT THE PATIENT SAID FIRST:\nI have been tired")
     assert question.startswith("The patient is a 34-year-old woman.\n\nWHAT THE PATIENT SAID FIRST:\n")
-    assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A" in area and "AREAS ALBA HAS ALREADY COVERED:\n- Past illnesses" in area
+    assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A" in area and "AREAS ALBA HAS ALREADY COVERED:\n- Ideas, concerns" in area
     assert "QUESTIONS ALBA MAY NOT ASK:\n(none)" in question and "THE AREA ALBA IS IN NOW:\nGeneral health" in question
     assert "THE KIND OF QUESTION DUE:\nOPEN" in question
     line = "TIME:\nThis is a 15 minute consultation. Alba has 11 minutes of it for her questions, and 0 minutes have passed."
@@ -94,10 +94,10 @@ def test_ruling_25_her_first_area_is_the_presenting_problem_by_code():
 
 
 def test_ruling_2_closed_only_under_a_fifth_of_her_share():
-    found = made(15)                   # 675 s less 144 s for the fixed four and 10 s of signposts: 521 s; a fifth 104.2 s
+    found = made(15)                   # 675 s less 72 s for the fixed two and 6 s of a signpost: 597 s; a fifth 119.4 s
     found.choose(["Skin"])
-    assert found.kind_due(521 - 105) == OPEN
-    assert found.kind_due(521 - 104) == CLOSED        # the first question of an area too
+    assert found.kind_due(597 - 120) == OPEN
+    assert found.kind_due(597 - 119) == CLOSED        # the first question of an area too
     assert alba_history.CLOSED_UNDER == 0.2
 
 
@@ -141,7 +141,7 @@ def test_ruling_24_a_bound_of_6_in_the_presenting_problem_and_4_in_each_other_ar
 
 
 def test_ruling_28_at_15_minutes_6_then_told_2_areas_each_with_its_full_bound_and_her_history_ends_inside_her_share():
-    found = made(15)               # 675 s less the fixed four and their signposts: 521 s; pairs of 36 s; no time for the story here
+    found = made(15)               # 675 s less the fixed two and a signpost: 597 s; pairs of 36 s; no time for the story here
     now = 0.0
 
     def ask(n):
@@ -157,17 +157,17 @@ def test_ruling_28_at_15_minutes_6_then_told_2_areas_each_with_its_full_bound_an
     ask(6)
     told = [pairs.area_message(found, PATIENT, now)]
     found.choose(["Skin", "Urinary", "General health", "Joints and muscles"])
-    for _ in range(2):
-        ask(4)
+    for n in (4, 4, 2):
+        ask(n)
         told.append(pairs.area_message(found, PATIENT, now))
-    assert found.allowance == {alba_history.PRESENTING: 6, "Skin": 4, "Urinary": 4}
-    assert "Aim to finish on time. She has time for 2 more areas." in told[0]          # 305 s left: 8 questions
-    assert "She has time for 1 more area." in told[1]
-    assert told[2].endswith("TIME:\n" + pairs.lay()["time_used"])                     # 17 s left: fewer than 2
+    assert found.allowance == {alba_history.PRESENTING: 6, "Skin": 4, "Urinary": 4, "General health": 2}
+    assert "Aim to finish on time. She has time for 2 more areas." in told[0]          # 381 s left: 10 questions
+    assert "She has time for 1 more area." in told[1] and "She has time for 1 more area." in told[2]   # 93 s left: 2
+    assert told[3].endswith("TIME:\n" + pairs.lay()["time_used"])                     # 21 s left: fewer than 2
     assert "She has time" not in pairs.question_message(found, PATIENT, CLOSED, now)   # her question call is not told
     # 2 or 3 questions allowed make 1 area; fewer than 2 count her share as used, and an area then has 2.
-    assert found.areas_allowed(521 - 72) == found.areas_allowed(521 - 108) == 1 and found.allowance_at("Skin", 521 - 71) == 2
-    assert found.allowance_at("Skin", 521 - 108) == 3 and not hasattr(alba_history, "FAIR_FLOOR")   # gone, not off (R31)
+    assert found.areas_allowed(597 - 72) == found.areas_allowed(597 - 108) == 1 and found.allowance_at("Skin", 597 - 71) == 2
+    assert found.allowance_at("Skin", 597 - 108) == 3 and not hasattr(alba_history, "FAIR_FLOOR")   # gone, not off (R31)
     found.choose([])
     while (question := found.next_fixed()) is not None:
         found.speak_fixed(question, now)
