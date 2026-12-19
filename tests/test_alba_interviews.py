@@ -19,7 +19,7 @@ from openconsult.llm.engine import EngineUnreachable
 from openconsult.llm.jobs import job
 from openconsult.llm.record import ModelCalls
 from openconsult.prompts import loader
-from tests.fakes import ALARM_FIRES, ALARM_QUIET, FakeEngine
+from tests.fakes import ALARM_FIRES, ALARM_QUIET, ASSESSMENT, FakeEngine
 
 PLAN = Plan("c13-t15-n1", 13, 15, 1, 13151, interview.REASONING_FIRST)
 PRESENTING = "The presenting problem in detail"
@@ -100,6 +100,15 @@ def test_r30_after_an_answer_the_alarm_and_her_call_go_together_then_the_assessm
     assert writer.read(PLAN.id, "008-assessment")["together"] is None
     assert words.signpost(PRESENTING) + " " + Q1 in engine.calls_for("teaching_patient")[1].user
     assert "A made-up answer." in engine.calls_for("alarm")[1].user
+
+
+def test_mail_13_r30_her_question_sees_the_panels_questions_of_the_pass_before_never_of_the_same_answer(bench):
+    lists = [{**ASSESSMENT, "questions_to_ask": [f"Made-up panel question {n}?"]} for n in (1, 2)]
+    _, engine, _ = bench(one_question(assessment=lists, alba_question=[asked(Q1), asked(Q2), ENDS], teaching_patient=[
+        said("A made-up story."), said("A made-up answer."), said("Another made-up answer.")]))
+    held = [call.user.split("QUESTIONS BEING CONSIDERED:\n")[1].split("\n\n")[0] for call in engine.calls_for("alba_question")]
+    assert held == ["- Made-up panel question 1?", "- Made-up panel question 1?", "- Made-up panel question 2?"]
+    assert all("QUESTIONS BEING CONSIDERED" not in call.user for call in engine.calls_for("alba_area"))
 
 
 def test_p2_r29_an_alarm_pauses_her_once_by_its_key_and_the_question_dropped_is_made_afresh(bench):

@@ -242,7 +242,7 @@ class Interview:
     def _settle(self, alarm: dict, assessment: dict) -> None:
         passed = cds_pass.settle(result_of(alarm), result_of(assessment), self.carried)
         self.carried = passed.carried
-        self.history.assessed(passed.carried.names)
+        self.history.assessed(passed.carried.names, passed.assessment.questions if passed.assessment.ok else None)
 
     def _alarm_pauses(self, alarm: dict) -> bool:
         """P2: FIRED and NO_ACTION both pause her, each key once (R29), counted apart with the place and the state."""

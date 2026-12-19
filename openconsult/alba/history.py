@@ -80,6 +80,7 @@ class History:
         self.attempts: list[Attempt] = []
         self.listed: list[str] = []              # every name the panel has listed so far (guard two)
         self.newest: list[str] = []              # the newest assessment's names
+        self.considered: list[str] = []          # and its questions to ask, shown to her question call alone
         self.slot = 0
         self.slot_failures = 0
         self.slot_holds = 0
@@ -191,9 +192,12 @@ class History:
         return questions.check(question, self.current or "", self.newest, self.listed,
                                [pair.question for pair in self.pairs])
 
-    def assessed(self, names) -> None:
-        """The newest assessment's names: the conditions of the next calls, rule four's, and guard two's list."""
+    def assessed(self, names, to_ask=None) -> None:
+        """The newest assessment's names: the conditions of the next calls, rule four's, and guard two's list; and its
+        questions to ask, in its own order. None is an assessment that failed: the one before still stands."""
         self.newest = [str(name) for name in names if name]
+        if to_ask is not None:
+            self.considered = [str(question) for question in to_ask]
         for name in self.newest:
             if name not in self.listed:
                 self.listed.append(name)

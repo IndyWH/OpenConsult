@@ -78,11 +78,11 @@ APPROVED_BYTES = {
     "alba_area": "d8c98e0b214f7cd10419a724c3dea0a6ea7409e682335ac9a7e01a15e6bf54bd",
     "alba_area.frame": "1c02f43b02938a368491a02ebe0962f08934af695f7e6d414571c7d06789c07c",
     "alba_area.form": "1e2544134c7bf6e1a0638fdbcfd4375cf317d928a533b364f94dbf11824e54ca",
-    "alba_question": "40be038d12bb077c04078db8d0c5fcfdf34a248ab611b320e2a8722d8272d143",
-    "alba_question.frame": "08c9ccd3e218bc521c40f254532caf26148469d2ee5a0668ebdfe683d072d2c5",
+    "alba_question": "2c9e0eb4402974c8e30d09cd1fa817012e63ece992a6ef0bfb26a04c17ae70cf",
+    "alba_question.frame": "1002dbd7a7bbe5d2b02f09d35f6f8f691312bb8019a188329894e4b5f9bb6916",
     "alba_question.form": "a12344c1ac258dc642736a40c755ba3970157ea75887e5f3b24975ae628f6d3f",
     "alba_question.form.question_first": "99ac1b39b4ec4f37b078958fbe09d8c3afaeaac19d6fa1bc886c7f5f52f2c60b",
-    "alba.layout": "c308d86f6b20edc700e64b90f2e3f4f9cb32e787536283049996313c252a574e",
+    "alba.layout": "0b83421eb0ccb16613cef563ea5bb499224493e19b62f9a248b205b04c150164",
 }
 
 

@@ -55,6 +55,23 @@ def test_R11_the_two_calls_open_with_the_patient_line_and_are_built_from_the_fra
     assert "1. Alba asked: How have you been sleeping?\n   The patient answered: Badly, {story} stays" in later
 
 
+def test_mail_13_her_question_call_is_shown_the_newest_assessments_questions_in_order_and_the_area_call_is_not():
+    found = made()
+    found.choose(["General health"])
+    head = "QUESTIONS BEING CONSIDERED:\n"
+    assert head + "(none)\n\nTHE AREA ALBA IS IN NOW:\n" in pairs.question_message(found, PATIENT, OPEN, 0.0)
+    found.assessed(["Made-up condition A"], ["Is the made-up ache worse at night?", "Has the {area} of it moved?"])
+    message = pairs.question_message(found, PATIENT, OPEN, 0.0)
+    shown = head + "- Is the made-up ache worse at night?\n- Has the {area} of it moved?\n\nTHE AREA ALBA IS IN NOW:\nGeneral"
+    assert "CONDITIONS BEING CONSIDERED:\n- Made-up condition A\n\n" + shown in message      # every one, none reworded
+    area = pairs.area_message(found, PATIENT, 0.0)
+    assert "QUESTIONS BEING CONSIDERED" not in area and "made-up ache" not in area
+    found.assessed(["Made-up condition A"])                    # an assessment that failed: the one before still stands
+    assert shown in pairs.question_message(found, PATIENT, OPEN, 0.0)
+    found.assessed(["Made-up condition B"], [])                # a whole one with an empty list
+    assert head + "(none)\n\n" in pairs.question_message(found, PATIENT, OPEN, 0.0)
+
+
 def test_ruling_2_open_first_in_each_area_then_closed():
     found = made()
     found.choose(["General health", "Skin"])
