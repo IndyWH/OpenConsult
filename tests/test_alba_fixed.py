@@ -9,7 +9,7 @@ import pytest
 
 from openconsult.alba import fixed, history as alba_history, pairs, questions, words
 from openconsult.alba.history import CLOSED, OPEN, History
-from openconsult.bench import interview
+from openconsult.bench import interview, interview_counts
 from tests.fakes import ALARM_FIRES, ALARM_QUIET
 from tests.test_alba_history import PATIENT, made
 from tests.test_alba_interviews import ANSWERS, PRESENTING, Q1, Q2, areas, asked, bench, one_question, said  # noqa: F401
@@ -155,3 +155,16 @@ def test_ruling_32_c_an_alarm_pauses_her_before_a_fixed_question_which_is_then_a
     whole, _, _ = bench(one_question(alarm=[ALARM_QUIET, ALARM_QUIET, ALARM_FIRES]))
     assert [(a["place"], a["paused"]) for a in whole["alarms"]] == [(2, True)]
     assert [p["fixed"] for p in whole["pairs"]] == [None, *SHORT]
+
+
+def test_ruling_32_the_counts_hold_the_questions_a_call_wrote_and_the_fixed_apart(bench):  # noqa: F811
+    whole, _, writer = bench(one_question())
+    counted = interview_counts.interview_counts(whole, [])
+    assert (counted["questions"], counted["fixed"], dict(counted["kind_due"])) == (5, 4, {OPEN: 1})
+    assert counted["opened"] == [PRESENTING]
+    calls = {"x": [{"kind": "question", "together": "alarm", "after_answer": 1, "both_ms": 900, "wall_ms": 700},
+                   {"kind": "area", "together": None, "after_answer": 2, "wall_ms": 600},
+                   {"kind": "alarm", "together": None, "after_answer": 3, "wall_ms": 400},
+                   {"kind": "assessment", "together": None, "after_answer": 3, "wall_ms": 3000}]}
+    wholes = {"x": {"pairs": [{"n": 1}, {"n": 2, "fixed": None}, {"n": 3, "fixed": "medicines"}, {"n": 4, "fixed": "last"}]}}
+    assert interview_counts.slot_waits(calls, wholes) == [900] and interview_counts.slot_waits(calls, wholes, fixed=True) == [600, 400]

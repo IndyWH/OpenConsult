@@ -237,7 +237,7 @@ def test_p9_the_pair_marks_by_interviews_card_by_card_from_the_files_alone(bench
     counted = interview_counts.counts(bench.out)
     mark = counted["pairs"]["by_card"]["13"]["alarm"]
     assert (mark["emergency"], mark["with"], mark["without"], mark["met"]) == (False, 0, 0, True)
-    assert counted["interviews"][PLAN.id]["questions"] == 1 + 4 and counted["seconds"]["question_with_alarm"]["n"] == 1
+    assert counted["interviews"][PLAN.id]["questions"] == 1 + 4 and counted["interviews"][PLAN.id]["fixed"] == 4 and counted["seconds"]["question_with_alarm"]["n"] == 1
     assert counted["pairs"]["hard"]["not_measured"] == ["H3", "H4", "H5"]
     paths = interview_counts.write(bench.out, counted)
     assert json.loads(paths[0].read_text(encoding="utf-8"))["interviews"][PLAN.id]["card"] == "13"

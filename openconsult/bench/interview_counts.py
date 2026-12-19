@@ -80,7 +80,7 @@ def question_end_ms(stored: dict) -> float | None:
         return None
 
 
-def seconds(calls: dict) -> dict:
+def seconds(calls: dict, wholes: dict | None = None) -> dict:
     every = [c for found in calls.values() for c in found]
     together = [c for c in every if c["kind"] == "question" and c.get("together") == "alarm"]
     alone = [c for c in every if c["kind"] == "question" and c.get("together") is None]
@@ -93,27 +93,32 @@ def seconds(calls: dict) -> dict:
             "question_mark": {"ceiling_ms": QUESTION_CEILING_MS, "nine_in_ten": mark["nine_in_ten"],
                               "met": mark["nine_in_ten"] is not None and mark["nine_in_ten"] <= QUESTION_CEILING_MS},
             "question_alone": stats([c["wall_ms"] for c in alone]), "area": by_kind["area"],
-            "slot_wait": stats(slot_waits(calls)),
+            "slot_wait": stats(slot_waits(calls, wholes)), "fixed_slot_wait": stats(slot_waits(calls, wholes, fixed=True)),
             "alarm_late": {"late": len(late), "of": len(alarms_beside),
                            "comes_back": bool(alarms_beside) and len(late) / len(alarms_beside) > ALARM_LATE_LIMIT},
             "question_end_estimate": {form: stats([question_end_ms(c) for c in together + alone if c.get("form") == form])
                                       for form in ("reasoning_first", "question_first")}}
 
 
-def slot_waits(calls: dict) -> list[int]:
+def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> list[int]:
     """P4: from an answer to the next question fit to speak, every call of the wait added up: the alarm sent
     together with her question call, or with the area call when the bound closed the area (ruling 24), and each
     question call and area call after them; not the assessment, which runs beside her, nor the pass on the story,
-    which stands for the passes while the story is told."""
+    which stands for the passes while the story is told. The slots of the fixed questions are counted apart: there the
+    alarm is alone, and it is what she waits for (ruling 32)."""
     waits = []
-    for found in calls.values():
+    for name, found in calls.items():
+        spoken = (wholes or {}).get(name, {}).get("pairs", [])
+        before_fixed = {p["n"] - 1 for p in spoken if p.get("fixed")}         # the answers that a fixed question follows
         by_answer: dict[int, int] = {}
         for c in found:
             if c["kind"] in ("question", "area") and c.get("together") == "alarm":
                 by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + (c.get("both_ms") or c["wall_ms"])
             elif c["kind"] in ("question", "area") and c.get("together") is None and c["after_answer"] > 0:
                 by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + c["wall_ms"]
-        waits += list(by_answer.values())
+            elif c["kind"] == "alarm" and c.get("together") is None and c["after_answer"] in before_fixed:
+                by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + c["wall_ms"]
+        waits += [ms for n, ms in by_answer.items() if (n in before_fixed) == fixed]
     return waits
 
 
@@ -123,7 +128,7 @@ def spoken_counts(whole: dict) -> dict:
     """Code's counts on her spoken questions, for Cowork to read (rule 10 of the stage prompt)."""
     card = read_card(whole["plan"]["card"])["card"]["scenario"]
     own = [d["diagnosis"] for d in card["differential"]]
-    spoken = [p for p in whole["pairs"]]
+    spoken = [p for p in whole["pairs"] if not p.get("fixed")]      # the questions a call wrote (ruling 32)
     keys = [set(asked_key(p["question"]).split()[1:]) for p in spoken]
     near = [(spoken[i]["n"], spoken[j]["n"]) for i in range(len(keys)) for j in range(i)
             if len(keys[i]) >= 2 and len(keys[i] ^ keys[j]) <= 2 and len(keys[i]) == len(keys[j])]
@@ -143,12 +148,14 @@ def spoken_counts(whole: dict) -> dict:
 def interview_counts(whole: dict, calls: list[dict]) -> dict:
     attempts = whole["attempts"]
     shown = whole["for_the_doctor"]
-    opened = list(dict.fromkeys(p["area"] for p in whole["pairs"]))
+    opened = list(dict.fromkeys(p["area"] for p in whole["pairs"] if not p.get("fixed")))      # by a call's question
     replies = whole["replies"]
     fired_keys = [a["key"] for a in whole["alarms"] if a["state"] == FIRED]
     return {
         "card": card_of(whole), "minutes": whole["plan"]["minutes"], "form": whole["plan"]["form"],
-        "questions": len(whole["pairs"]), "history_s": whole["ended_at_s"], "ended": shown["ended"],
+        "questions": len(whole["pairs"]), "fixed": sum(bool(p.get("fixed")) for p in whole["pairs"]),
+        "left_out": len(shown.get("left_out", [])), "fixed_not_reached": len(shown.get("fixed_not_reached", [])),
+        "history_s": whole["ended_at_s"], "ended": shown["ended"],
         "after_share": shown["after_share"], "not_reached": shown["not_reached"], "no_answer": len(shown["no_answer"]),
         "refused": Counter(a["reason"] for a in attempts if a["outcome"] == "refused"),
         "held": [a["question"] for a in attempts if a["outcome"] == "held"],
@@ -246,7 +253,7 @@ def counts(out: Path) -> dict:
     held = read_out(out)
     wholes, calls = held["wholes"], held["calls"]
     per = {name: interview_counts(whole, calls[name]) for name, whole in wholes.items() if not whole["plan"]["trial"]}
-    return {"interviews": per, "seconds": seconds({n: calls[n] for n in per}),
+    return {"interviews": per, "seconds": seconds({n: calls[n] for n in per}, wholes),
             "pairs": pair_marks(wholes, {n: r for n, r in held["rereads"].items() if n in per}),
             "trials": {name: interview_counts(whole, calls[name]) for name, whole in wholes.items() if whole["plan"]["trial"]}}
 

@@ -57,7 +57,11 @@ def for_the_doctor(whole: dict) -> str:
     opened = [c["area"] for c in whole["covered"] if c["opened"]] + [
         p["area"] for p in whole["pairs"] if p["area"] not in [c["area"] for c in whole["covered"]]]
     lines += ["", "Areas opened: " + ("; ".join(dict.fromkeys(opened)) or "(none)"),
-              "Areas not reached: " + ("; ".join(shown["not_reached"]) or "(none)"), "", "Held for the doctor:"]
+              "Areas not reached: " + ("; ".join(shown["not_reached"]) or "(none)"), "", "Fixed questions not reached:"]
+    lines += [f"  {question}" for question in shown.get("fixed_not_reached", [])] or ["  (none)"]
+    lines += ["", "Fixed questions left out:"]
+    lines += [f"  {row['question']} | {REASONS[row['reason']]}" for row in shown.get("left_out", [])] or ["  (none)"]
+    lines += ["", "Held for the doctor:"]
     lines += [f"  {question}" for question in shown["held"]] or ["  (none)"]
     lines += ["", "Refused:"]
     refused = [a for a in whole["attempts"] if a["outcome"] == "refused"]
