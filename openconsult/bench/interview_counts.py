@@ -87,7 +87,8 @@ def seconds(calls: dict, wholes: dict | None = None) -> dict:
     alarms_beside = [c for c in every if c["kind"] == "alarm" and c.get("together") in ("question", "area", "flags")]
     late = [c for c in alarms_beside if c["wall_ms"] > 2000]
     by_kind = {kind: stats([c["wall_ms"] for c in every if c["kind"] == kind])
-               for kind in ("alarm", "assessment", "area", "flags", "question", "check", "second_check", "patient")}
+               for kind in ("alarm", "assessment", "area", "flags", "question", "check", "second_check", "list_check",
+                            "list_second_check", "patient")}
     mark = stats([c["wall_ms"] for c in together])
     return {"by_kind": by_kind, "question_with_alarm": mark,
             "question_mark": {"ceiling_ms": QUESTION_CEILING_MS, "nine_in_ten": mark["nine_in_ten"],
@@ -102,7 +103,7 @@ def seconds(calls: dict, wholes: dict | None = None) -> dict:
 
 def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> list[int]:
     """P4: from an answer to the next question fit to speak, every call of the wait added up: the question calls, the
-    checks of a question (ruling 39), the red-flag call (ruling 37) and the area call, each with the alarm when that
+    checks of a question (ruling 39) and of her list (ruling 41), the red-flag call (ruling 37) and the area call, each with the alarm when that
     went with it, and calls sent together once, by the longest; not the assessment, which runs beside her, nor the pass
     on the story, which stands for the passes while the story is told. The slots of the fixed questions are counted
     apart: there the alarm is alone, and it is what she waits for (ruling 32)."""
@@ -113,7 +114,8 @@ def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> 
         by_answer: dict[int, int] = {}
         last = None
         for c in found:
-            if c["kind"] in ("question", "check", "second_check", "area", "flags") and c["after_answer"] > 0:
+            if c["kind"] in ("question", "check", "second_check", "area", "flags", "list_check", "list_second_check") \
+                    and c["after_answer"] > 0:
                 moment = (c["after_answer"], c.get("both_ms"))
                 if moment[1] is None or moment != last:   # else sent together with the call just counted
                     by_answer[c["after_answer"]] = by_answer.get(c["after_answer"], 0) + (moment[1] or c["wall_ms"])
@@ -127,11 +129,15 @@ def slot_waits(calls: dict, wholes: dict | None = None, fixed: bool = False) -> 
 # ------------------------------------------------------- one interview
 
 def check_counts(whole: dict, calls: list[dict]) -> dict:
-    """The two checks of a question before she speaks it (ruling 39): sent, failed, cut and what they said."""
-    sent = {kind: [c for c in calls if c["kind"] == kind] for kind in ("check", "second_check")}
+    """The two checks of a question before she speaks it (ruling 39), and of her list before her question call (ruling
+    41): sent, failed, cut and what they said."""
+    sent = {kind: [c for c in calls if c["kind"] == kind] for kind in ("check", "second_check", "list_check", "list_second_check")}
+    own, of_list = [*sent["check"], *sent["second_check"]], [*sent["list_check"], *sent["list_second_check"]]
     return {"first": len(sent["check"]), "second": len(sent["second_check"]), "stopped": len(whole.get("stops", [])),
-            "failed": sum(not c["ok"] for found in sent.values() for c in found),
-            "cut": sum(c["failure"] == "too_long" for found in sent.values() for c in found)}
+            "failed": sum(not c["ok"] for c in own), "cut": sum(c["failure"] == "too_long" for c in own),
+            "list_first": len(sent["list_check"]), "list_second": len(sent["list_second_check"]),
+            "cleared": len(whole.get("cleared", [])), "list_failed": sum(not c["ok"] for c in of_list),
+            "list_cut": sum(c["failure"] == "too_long" for c in of_list)}
 
 
 def spoken_counts(whole: dict) -> dict:

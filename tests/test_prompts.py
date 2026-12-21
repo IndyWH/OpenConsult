@@ -34,6 +34,7 @@ KNOWN_CAPITALS = {
     # The headings of Alba's two frames, the words her two prompts name them by and the two kinds of the layout (run 12b).
     "ALBA", "ALREADY", "ANSWER", "AREA", "AREAS", "ASK", "BEING", "CLOSED", "CONDITIONS", "CONSIDERED", "COVERED", "DUE",
     "EACH", "HAS", "IN", "KIND", "MAY", "OF", "OPEN", "QUESTION", "QUESTIONS", "TIME", "WITH",
+    "CHECK", "FOUND", "ANSWERED",      # the heading of the new part of her question frame (run 12b, ruling 41)
 }
 GUIDELINE_WORDS = ("guideline", "guidance")
 

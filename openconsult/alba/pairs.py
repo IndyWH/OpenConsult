@@ -70,13 +70,17 @@ def area_message(history: History, patient: Patient, now_s: float, background: s
 
 
 def question_message(history: History, patient: Patient, kind: str, now_s: float, background: str | None = None) -> str:
-    """The question call's words: the same, and the questions she may not ask, the questions considered (the
-    panel's, and the red-flag list after them), the area and the kind due (9.2, 3)."""
+    """The question call's words: the same, and the questions she may not ask, what the checks found answered, the
+    questions considered (the panel's, and the red-flag list after them, as the checks cleared them), the area and the
+    kind due (9.2, 3; ruling 41)."""
     patterns = lay()
     barred = _rows([fill_once(patterns["barred"], question=question) for question in history.barred], patterns)
     considered = _rows([fill_once(patterns["considered"], question=question) for question in history.shown_considered()], patterns)
+    answered = _rows([fill_once(patterns["found"], question=stop["question"], reasoning=stop["first"])
+                      for stop in history.stops], patterns)             # each earlier stop, in order (ruling 41)
     return _sent(fill_once(loader.frame("alba_question"), story=_story(history, patterns),
-                           pairs=pairs_text(history, patterns), barred=barred, conditions=_conditions(history, patterns),
+                           pairs=pairs_text(history, patterns), barred=barred, answered=answered,
+                           conditions=_conditions(history, patterns),
                            considered=considered, area=history.current or patterns["empty"],
                            kind=patterns["kind_closed" if kind == CLOSED else "kind_open"],
                            time=_time(history, patterns, now_s, history.share_used(now_s))), patient, background)

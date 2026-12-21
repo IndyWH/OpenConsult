@@ -69,6 +69,9 @@ def for_the_doctor(whole: dict) -> str:
     lines += ["", "Not asked, as the patient had answered it already by two checks:"]
     lines += [f"  before question {stop['place']}, {stop['area']}: {stop['question']}\n    first check: {stop['first']}"
               f"\n    second check: {stop['second']}" for stop in whole.get("stops", [])] or ["  (none)"]      # ruling 39
+    lines += ["", "Taken off her list, as the patient had answered it already by two checks:"]
+    lines += [f"  before question {found['place']}: {found['question']}\n    first check: {found['first']}"
+              for found in shown.get("cleared", [])] or ["  (none)"]                                    # ruling 41
     lines += ["", "Alarm pauses:"]
     lines += [f"  before question {a['place'] + 1}{' (late: after it)' if a['late'] else ''}: {a['state']}"
               f"{'' if a['paused'] else ', already acknowledged, no pause'}: {'; '.join(a['actions']) or '(no action)'}"

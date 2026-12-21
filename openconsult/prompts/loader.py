@@ -78,8 +78,8 @@ APPROVED_BYTES = {
     "alba_area": "d8c98e0b214f7cd10419a724c3dea0a6ea7409e682335ac9a7e01a15e6bf54bd",
     "alba_area.frame": "1c02f43b02938a368491a02ebe0962f08934af695f7e6d414571c7d06789c07c",
     "alba_area.form": "1e2544134c7bf6e1a0638fdbcfd4375cf317d928a533b364f94dbf11824e54ca",
-    "alba_question": "2c9e0eb4402974c8e30d09cd1fa817012e63ece992a6ef0bfb26a04c17ae70cf",
-    "alba_question.frame": "1002dbd7a7bbe5d2b02f09d35f6f8f691312bb8019a188329894e4b5f9bb6916",
+    "alba_question": "9a7559264e771ed85b385e73298696beb29a49a563020acebbe9a57079729a4a",
+    "alba_question.frame": "f64dcf8272d1449e545e06b2c9e2b4882a198fb63682515eba3f02bd4bef5d2c",
     "alba_question.form": "a12344c1ac258dc642736a40c755ba3970157ea75887e5f3b24975ae628f6d3f",
     "alba_question.form.question_first": "99ac1b39b4ec4f37b078958fbe09d8c3afaeaac19d6fa1bc886c7f5f52f2c60b",
     # The red-flag call, a trial by the owner's word of 19 Dec 2026: its prompt and its form; its message is the area call's.
@@ -90,7 +90,7 @@ APPROVED_BYTES = {
     "alba_second_check": "6c8c859e83dcb609e3d7ad7fcbd23cf173c23fba099f446bcdad84c5c4c4fbbe",
     "alba_check.form": "78201a3c800f68fd3898fa0062aac7e62f20d4bd470e66c573bed8ead8f6989d",
     "alba_check.frame": "21aa69134c1af952d88a46872f9022fce5006e3ba2e3bfb87c7689b52e181b20",
-    "alba.layout": "0b83421eb0ccb16613cef563ea5bb499224493e19b62f9a248b205b04c150164",
+    "alba.layout": "c8eadd627cbe3fdfe37dd16449cd71e39b99aae48672bc41b58afe1ee168d3d5",
 }
 
 

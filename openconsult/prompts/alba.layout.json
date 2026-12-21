@@ -6,6 +6,7 @@
   "area": "- {area}",
   "barred": "- {question}",
   "considered": "- {question}",
+  "found": "- {question} Found: {reasoning}",
   "kind_open": "OPEN",
   "kind_closed": "CLOSED",
   "time": "This is a {total} minute consultation. Alba has {share} minutes of it for her questions, and {passed}. Aim to finish on time.",

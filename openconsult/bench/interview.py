@@ -133,6 +133,11 @@ def result_of(stored: dict) -> Result:
                   stored["wall_ms"], stored["prompt_tokens"], stored["output_tokens"])
 
 
+def _says_answered(stored: dict) -> bool:
+    """Only a check that came back whole and says answered counts; one that failed, was cut or gave no field does not."""
+    return bool(stored["ok"]) and (stored["answer"] or {}).get("answered") is True
+
+
 def listed(flags: dict) -> list[str] | None:
     """The red-flag call's list as its reply gives it; None when the call failed or its reply was cut."""
     return (flags["answer"].get("questions") or []) if flags["ok"] else None
@@ -172,7 +177,8 @@ class Interview:
             return lambda: self.door.ask_own(question_job, loader.prompt(question_job.prompt),
                                              loader.json_file(f"{question_job.form}.form.question_first"), user)
         job_name = {"question": "alba_question", "area": "alba_area", "flags": "alba_flags", "check": "alba_check",
-                    "second_check": "alba_second_check"}.get(kind, kind)
+                    "second_check": "alba_second_check", "list_check": "alba_check",
+                    "list_second_check": "alba_second_check"}.get(kind, kind)
         return lambda: self.door.ask(job_name, user)
 
     def _stored(self, kind: str, label: str, user: str, result: Result, **more) -> dict:
@@ -222,6 +228,59 @@ class Interview:
                                    both_ms=both_ms if len(missing) == len(calls) else None)
             self.writer.write(self.plan.id, names[i], held[i])
         return held
+
+    def _send(self, pool: ThreadPoolExecutor, sent: list[dict], kind: str, user: str) -> Callable[[], dict]:
+        """One call of a batch, named before it is sent; what it gives back waits for its answer. A call whose file was
+        kept from a stopped run is never sent again."""
+        name = self._name(kind)
+        if self.writer.exists(self.plan.id, name):
+            held = self.writer.read(self.plan.id, name)
+            sent.append({"kept": True})
+            return lambda: held
+        future, box = pool.submit(self._call(kind, user)), {}
+
+        def answer() -> dict:
+            if not box:
+                box["stored"] = self._stored(kind, name, user, future.result())
+                sent.append(box["stored"])
+            return box["stored"]
+        return answer
+
+    def _beside(self, listed_now: list[str], alarm_text: str | None = None,
+                words: Callable[[], str] | None = None) -> tuple[dict | None, dict | None]:
+        """Ruling 41: the two checks of each listed question, every first check side by side and the second of each one
+        it calls answered, beside the alarm when one is due, which is submitted first (R30); then her question call, its
+        words made from what they found, while the alarm may still run. All are stored with the whole wait of the slot
+        and the seconds of the checks within it."""
+        sent: list[dict] = []
+        started = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=len(listed_now) + 2) as pool:
+            alarm = self._send(pool, sent, "alarm", alarm_text) if alarm_text else None
+            firsts = {q: self._send(pool, sent, "list_check", pairs.check_message(self.history, self.patient, q))
+                      for q in listed_now}
+            seconds = {q: self._send(pool, sent, "list_second_check", pairs.check_message(self.history, self.patient, q))
+                       for q, first in firsts.items() if _says_answered(first())}
+            for q, first in firsts.items():
+                both = q in seconds and _says_answered(seconds[q]())
+                self.history.list_checked(q, str(first()["answer"].get("reasoning") or "") if both else None)
+            list_ms = round(1000 * (time.perf_counter() - started))
+            question = self._send(pool, sent, "question", words()) if words else None
+            found = (alarm() if alarm else None, question() if question else None)
+        whole_ms = round(1000 * (time.perf_counter() - started))
+        fresh = not any(stored.get("kept") for stored in sent)
+        for stored in sent:
+            if stored.get("kept"):
+                continue
+            stored.update(together="question" if stored["kind"] == "alarm" else "alarm" if alarm_text else None,
+                          both_ms=whole_ms if fresh else None, list_ms=list_ms if fresh else None)
+            self.writer.write(self.plan.id, stored["label"], stored)
+        return found
+
+    def _clear(self, flags: list[str] | None) -> None:
+        """The red-flag list read by the two checks as it comes, before the second part is chosen (ruling 41)."""
+        listed_now = self.history.to_check(flags or [])
+        if listed_now:
+            self._beside(listed_now)
 
     def _area_words(self) -> str:
         """The area call's message at this moment, and the red-flag call's, which is sent the same words (ruling 36)."""
@@ -313,11 +372,14 @@ class Interview:
         if self.history.fixed_begun:
             return self._fixed(with_alarm)
         kind = self.history.kind_due(self.now)
-        user = pairs.question_message(self.history, self.patient, kind, self.now)
+        listed_now = self.history.to_check()
+
+        def words() -> str:
+            return pairs.question_message(self.history, self.patient, kind, self.now)
         if not with_alarm:
-            return self._judged(self._one("question", user), kind)
+            return self._judged(self._beside(listed_now, None, words)[1] if listed_now else self._one("question", words()), kind)
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
-        alarm, question = self._together(("alarm", alarm_text), ("question", user))
+        alarm, question = self._beside(listed_now, alarm_text, words)
         paused = self._alarm_pauses(alarm)
         self._settle(alarm, self._one("assessment", assessment_text))
         if paused and alarm["wall_ms"] <= ALARM_LIMIT_MS:
@@ -371,7 +433,9 @@ class Interview:
         red-flag call, sent alone, and the second part follows when it lists any (ruling 37); else the area closes and
         the area call is made."""
         if self.history.in_first():
-            if self.history.first_part_ended(how, listed(self._one("flags", self._area_words()))):
+            flags = listed(self._one("flags", self._area_words()))
+            self._clear(flags)
+            if self.history.first_part_ended(how, flags):
                 return
         else:
             self.history.close_area(how)
@@ -405,6 +469,8 @@ class Interview:
         self.area_due, first = False, self.history.in_first()
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
         alarm, found = self._together(("alarm", alarm_text), ("flags" if first else "area", self._area_words()))
+        if first:
+            self._clear(listed(found))
         self._alarm_pauses(alarm)
         self._settle(alarm, self._one("assessment", assessment_text))
         if not (first and self.history.first_part_ended(alba_history.BOUND, listed(found))):
@@ -427,9 +493,10 @@ class Interview:
                             for area, opened in found.covered], "allowance": found.allowance,
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
                 "attempts": [dataclasses.asdict(attempt) for attempt in found.attempts], "barred": found.barred,
-                "listed": found.listed, "stops": found.stops, "flags": {"asked": found.flags_asked, "questions": found.flags},
+                "listed": found.listed, "stops": found.stops, "cleared": found.cleared, "flags": {"asked": found.flags_asked, "questions": found.flags},
                 "second_part": {"begun": found.second_begun, "first_ended": found.first_ended,
                                 "allowance": found.second_allowance},
+                "second_cleared": found.second_cleared,
                 "alarms": self.alarms, "replies": self.replies,
                 "for_the_doctor": found.for_the_doctor(), "ended_at_s": ended_at, "hand_over": hand_over,
                 "history_s": self.now, "calls": self.step}

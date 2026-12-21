@@ -47,8 +47,8 @@ def test_mail_20_made_once_before_the_first_area_call_on_the_area_calls_message_
     assert len(sent) == 1 and len(engine.calls_for("alba_area")) == 2
     assert sent[0].user == engine.calls_for("alba_area")[0].user.replace(f"- {PRESENTING}\n", "")
     first = kinds(writer).index("flags")
-    assert kinds(writer)[first:first + 3] == ["flags", "question", "area"] and kinds(writer).count("flags") == 1
-    assert [writer.read(PLAN.id, labels(writer)[i])["together"] for i in (first, first + 2)] == [None, None]
+    assert kinds(writer)[first:first + 4] == ["flags", "list_check", "question", "area"] and kinds(writer).count("flags") == 1
+    assert [writer.read(PLAN.id, labels(writer)[i])["together"] for i in (first, first + 3)] == [None, None]
     assert whole["flags"] == {"asked": True, "questions": [F1]}
 
 
@@ -59,7 +59,7 @@ def test_mail_20_when_the_bound_ends_the_first_part_the_alarm_and_the_red_flag_c
     at = kinds(writer).index("flags")
     two = [writer.read(PLAN.id, name) for name in labels(writer)[at - 1:at + 1]]
     assert [(c["kind"], c["together"]) for c in two] == [("alarm", "flags"), ("flags", "alarm")]
-    assert len({c["both_ms"] for c in two}) == 1 and kinds(writer)[at + 1] == "assessment"
+    assert len({c["both_ms"] for c in two}) == 1 and kinds(writer)[at + 1:at + 3] == ["list_check", "assessment"]
 
 
 def test_mail_20_a_first_area_call_that_fails_is_asked_again_and_the_red_flag_call_is_not(bench):  # noqa: F811
@@ -91,7 +91,8 @@ def test_mail_20_the_area_calls_message_holds_none_of_it_and_nothing_of_it_is_sp
     whole, engine, _ = bench(one_question(alba_question=[asked(Q1), ENDS, asked(Q2), ENDS],
                                           alba_area=[areas("Skin"), areas()], alba_flags=[flags(F1)]))
     assert F1 in engine.calls_for("alba_question")[2].user and F1 not in engine.calls_for("alba_question")[1].user
-    assert all(F1 not in call.user for call in engine.calls if call.job != "alba_question")
+    assert all(F1 not in call.user for call in engine.calls                      # her list's checks read it (ruling 41)
+               if call.job not in ("alba_question", "alba_check", "alba_second_check"))
     assert F1 not in [p["question"] for p in whole["pairs"]] and F1 not in str(whole["for_the_doctor"])
 
 

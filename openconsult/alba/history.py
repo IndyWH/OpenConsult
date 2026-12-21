@@ -101,6 +101,9 @@ class History:
         self.second_begun = False                # the second part of the presenting problem (ruling 37)
         self.first_ended: str | None = None      # how its first part ended; how the area closed is in closed_how
         self.second_allowance: int | None = None
+        self.cleared: list[dict] = []            # each listed question both checks called answered, once (ruling 41)
+        self.checked_on: dict[str, int] = {}     # a listed question not found answered: the answers it was read with
+        self.second_cleared = False              # the red-flag list cleared to nothing: no second part, counted apart
         self.fixed_to_ask = fixed.asked_at(intended_minutes)     # parts 3 to 5, those still to ask (ruling 32)
         self.fixed_areas = fixed.areas(intended_minutes)         # and the areas they hold, the model's no longer
         self.fixed_begun = False
@@ -299,10 +302,12 @@ class History:
 
     def first_part_ended(self, how: str, questions: list[str] | None) -> bool:
         """Ruling 37: with a red flag on the list she stays in the area for a second part, and True is given back; with
-        none, or with no list, the area closes as its first part ended."""
+        none, or with no list, the area closes as its first part ended. The list goes as the checks cleared it, and a
+        list cleared to nothing is counted apart (ruling 41)."""
         self.flagged(questions)
         self.first_ended = how
-        if not self.flags:
+        if not [question for question in self.flags or [] if not self.is_cleared(question)]:
+            self.second_cleared = bool(self.flags)
             self.close_area(how)
             return False
         self.second_begun = True
@@ -311,12 +316,41 @@ class History:
 
     def shown_considered(self) -> list[str]:
         """What her question call is shown as considered: the newest assessment's questions, then those of the red-flag
-        list that do not stand there already, letter for letter; in the second part the red-flag list alone."""
+        list that do not stand there already, letter for letter; in the second part the red-flag list alone. A question
+        the checks have once called answered is left out from then on (ruling 41)."""
         shown = [] if self.in_second() else list(self.considered)
         for question in self.flags or []:
             if question not in shown:
                 shown.append(question)
-        return shown
+        return [question for question in shown if not self.is_cleared(question)]
+
+    # ------------------------------------------- the checks of her list (ruling 41)
+
+    def answers_given(self) -> int:
+        return sum(1 for pair in self.pairs if pair.answered_at_s is not None)
+
+    def is_cleared(self, question: str) -> bool:
+        return any(found["question"] == question for found in self.cleared)
+
+    def to_check(self, questions: list[str] | None = None) -> list[str]:
+        """The listed questions the two checks read before her next question call: those that would be shown, or the
+        list given, less any found answered already and any read with these same answers, as their message is the same."""
+        given = self.answers_given()
+        found = []
+        for question in self.shown_considered() if questions is None else questions:
+            if question not in found and not self.is_cleared(question) and self.checked_on.get(question) != given:
+                found.append(question)
+        return found
+
+    def list_checked(self, question: str, first: str | None = None) -> None:
+        """What the checks found of a listed question: first, the first check's reasoning, when both called it answered,
+        and it is written down once with the place where it was first left out; else it stays, and is read again once a
+        new answer has come."""
+        if first is None:
+            self.checked_on[question] = self.answers_given()
+        elif not self.is_cleared(question):
+            self.cleared.append({"area": self.current or "", "place": len(self.pairs) + 1, "question": question,
+                                 "first": first})
 
     def next_fixed(self) -> fixed.Question | None:
         """The next of parts 3 to 5, or None when none is left. One she has asked already, by the rule for her own
@@ -374,4 +408,6 @@ class History:
         return {"ended": self.ended, "ending": words.ENDINGS.get(self.ended or "", ""),
                 "after_share": self.ended_after_share, "not_reached": self.not_reached(), "held": list(self.held),
                 "fixed_not_reached": [found.question for found in self.fixed_to_ask], "left_out": list(self.left_out),
-                "no_answer": [pair.question for pair in self.pairs if pair.answer is None]}
+                "no_answer": [pair.question for pair in self.pairs if pair.answer is None],
+                "cleared": [{"place": found["place"], "question": found["question"], "first": found["first"]}
+                            for found in self.cleared]}
