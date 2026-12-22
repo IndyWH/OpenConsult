@@ -3,7 +3,9 @@
 words, with nobody in the room and no voice. Her history is the app's own
 (alba/history.py, questions.py, pairs.py); the alarm, the assessment and
 their bookkeeping are the pass's own functions; the played patient is the
-job of teaching as it is, given part one of the card alone.
+job of teaching as it is, given part one of the card alone. Its first
+account alone has a prompt of the bench's own beside this file, which
+tells every fact the card marks open (ruling 68).
 
 The clock is made by code: a question with its answer takes 36 s, the
 owner's figure, or its words at 2.5 a second and 5 s for the turn's waits
@@ -55,6 +57,7 @@ TURN_WAIT_S = 5.0                 # the waits of each turn
 PAIR_S = 36.0                     # a question with its answer, or its words when longer: the owner's figure (ruling 27)
 PATIENT_TEMPERATURE = 0.5         # the played patient alone (15.16, ruling 21)
 PATIENT_MAX_TOKENS = 600          # the bench's own limit for the played patient (the review, P7); the job keeps its 300
+STORY_PROMPT = Path(__file__).parent / "patient_story.prompt.txt"   # the first account alone (ruling 68); no job of the app knows it
 PATIENT_TRIES = 2                 # a failed reply is asked once more, then the pair has no written answer
 ALARM_LIMIT_MS = 2000             # the owner's ceiling of ruling 22: the longest she waits for the alarm
 DOCTOR = "Dr Example"             # a made name for the hand-over (7.1)
@@ -133,6 +136,11 @@ def result_of(stored: dict) -> Result:
                   stored["wall_ms"], stored["prompt_tokens"], stored["output_tokens"])
 
 
+def story_prompt() -> str:
+    """The words of the first account, less the file's last line break, as the app's loader reads a prompt."""
+    return STORY_PROMPT.read_bytes().decode("utf-8").removesuffix("\n")
+
+
 def _says_answered(stored: dict) -> bool:
     """Only a check that came back whole and says answered counts; one that failed, was cut or gave no field does not."""
     return bool(stored["ok"]) and (stored["answer"] or {}).get("answered") is True
@@ -160,6 +168,7 @@ class Interview:
         self.step = 0
         self.alarms: list[dict] = []
         self.replies: list[dict] = []
+        self.story_facts: list[int] = []  # the facts the first account used, by its own reply
         self.dropped_areas: list[list[str]] = []
         self.area_due = False             # the bound ended an area, or the first part of one, after an answer
 
@@ -168,10 +177,7 @@ class Interview:
     def _call(self, kind: str, user: str) -> Callable[[], Result]:
         """The call of one kind, as the app sends it; the played patient alone by the bench's own values."""
         if kind == "patient":
-            patient_job = dataclasses.replace(job_named("teaching_patient"), max_tokens=PATIENT_MAX_TOKENS)
-            sampling = Sampling(PATIENT_TEMPERATURE, self.plan.seed)
-            return lambda: self.door.ask_own(patient_job, loader.prompt(patient_job.prompt), loader.form(patient_job.form),
-                                             user, sampling)
+            return self._played(user, loader.prompt(job_named("teaching_patient").prompt))
         if kind == "question" and self.plan.form == QUESTION_FIRST:
             question_job = job_named("alba_question")
             return lambda: self.door.ask_own(question_job, loader.prompt(question_job.prompt),
@@ -180,6 +186,12 @@ class Interview:
                     "second_check": "alba_second_check", "list_check": "alba_check",
                     "list_second_check": "alba_second_check"}.get(kind, kind)
         return lambda: self.door.ask(job_name, user)
+
+    def _played(self, user: str, system: str) -> Callable[[], Result]:
+        """The played patient's call: its own form, message and values, by the prompt given."""
+        patient_job = dataclasses.replace(job_named("teaching_patient"), max_tokens=PATIENT_MAX_TOKENS)
+        sampling = Sampling(PATIENT_TEMPERATURE, self.plan.seed)
+        return lambda: self.door.ask_own(patient_job, system, loader.form(patient_job.form), user, sampling)
 
     def _stored(self, kind: str, label: str, user: str, result: Result, **more) -> dict:
         if result.failure == "unreachable":
@@ -201,11 +213,11 @@ class Interview:
         self.step += 1
         return f"{self.step:03d}-{kind}"
 
-    def _one(self, kind: str, user: str) -> dict:
+    def _one(self, kind: str, user: str, call: Callable[[], Result] | None = None) -> dict:
         name = self._name(kind)
         if self.writer.exists(self.plan.id, name):
             return self.writer.read(self.plan.id, name)
-        stored = self._stored(kind, name, user, self._call(kind, user)(), together=None)
+        stored = self._stored(kind, name, user, (call or self._call(kind, user))(), together=None)
         self.writer.write(self.plan.id, name, stored)
         return stored
 
@@ -288,12 +300,14 @@ class Interview:
 
     # ------------------------------------------------------- the patient
 
-    def _patient(self, line: str) -> str | None:
-        """Her words as the doctor's line; the reply, or None when no reply was written after a second asking."""
+    def _patient(self, line: str, first: bool = False) -> str | None:
+        """Her words as the doctor's line; the reply, or None when no reply was written after a second asking. The
+        first account goes by the bench's own prompt (ruling 68), every later reply by the job's."""
         user = frames.patient_message(self.scenario, list(self.conversation), line)
+        call = self._played(user, story_prompt()) if first else None
         self.conversation.append(("doctor", line))
         for _ in range(PATIENT_TRIES):
-            stored = self._one("patient", user)
+            stored = self._one("patient", user, call)
             reply = (stored["answer"] or {}).get("reply") if stored["ok"] else None
             self.replies.append({"to": len(self.history.pairs), "ok": stored["ok"], "failure": stored["failure"],
                                  "output_tokens": stored["output_tokens"], "facts_used": (stored["answer"] or {}).get("facts_used")})
@@ -326,8 +340,9 @@ class Interview:
     # -------------------------------------------------------- the history
 
     def run(self) -> dict:
-        reply = self._patient(words.INVITATION)
+        reply = self._patient(words.INVITATION, first=True)
         self.history.story = reply or ""
+        self.story_facts = (self.replies[-1]["facts_used"] or []) if reply else []
         self.now += seconds_of(words.INVITATION) + seconds_of(reply) + TURN_WAIT_S
         alarm_text, assessment_text = cds_pass.messages(pairs.transcript(self.history), self.patient, self.carried)
         alarm, assessment = self._together(("alarm", alarm_text), ("assessment", assessment_text))
@@ -488,7 +503,9 @@ class Interview:
         return {**stamp(self.door), "plan": dataclasses.asdict(self.plan), "card_file": self.card["file"],
                 "card_sha256": self.card["sha256"], "patient": dataclasses.asdict(self.patient), "doctor": self.doctor,
                 "intended_s": found.intended_s, "share_s": found.share_s, "invitation": words.INVITATION,
-                "story": found.story, "chosen": found.chosen, "dropped_areas": self.dropped_areas,
+                "story": found.story, "story_facts": self.story_facts,
+                "story_prompt_sha256": hashlib.sha256(STORY_PROMPT.read_bytes()).hexdigest(),
+                "chosen": found.chosen, "dropped_areas": self.dropped_areas,
                 "covered": [{"area": area, "opened": opened, "closed": found.closed_how.get(area)}
                             for area, opened in found.covered], "allowance": found.allowance,
                 "to_come": found.to_come, "pairs": [dataclasses.asdict(pair) for pair in found.pairs],
