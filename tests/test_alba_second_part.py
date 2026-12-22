@@ -35,7 +35,8 @@ def test_ruling_37_the_second_part_has_no_signpost_the_kind_closed_and_the_red_f
     first, *rest = engine.calls_for("alba_question")[1:]
     assert HEAD + "- A made-up question?" + TAIL in first.user                        # the first part: the assessment's
     for sent in rest:
-        assert HEAD + f"- {F1}\n- {F2}" + TAIL in sent.user and "A made-up question?" not in sent.user
+        told = TAIL.replace(PRESENTING, words.RED_FLAGS_AREA)                      # its own area name (ruling 51)
+        assert HEAD + f"- {F1}\n- {F2}" + told in sent.user and "A made-up question?" not in sent.user
         assert "THE KIND OF QUESTION DUE:\nCLOSED" in sent.user
     assert [(p["question"], p["second"], p["kind"], p["signpost"]) for p in whole["pairs"][:2]] == [
         (Q1, False, OPEN, words.signpost(PRESENTING)), (F2, True, CLOSED, None)]

@@ -35,6 +35,9 @@ AREAS = {
     "Home, work, smoking and alcohol": "home, work and day to day life",
     "Ideas, concerns and expectations": "what you have been thinking about all this",
 }
+# What her question call alone is told as its area in the second part of the presenting problem (15.16, ruling 51). It is no
+# area: it stands outside AREAS, so the area call cannot choose it, no signpost says it, and the record keeps the area's name.
+RED_FLAGS_AREA = "Red flags and safety questions"
 
 
 def signpost(area: str) -> str:
