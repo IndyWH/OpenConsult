@@ -23,7 +23,7 @@ def told(call):
 
 
 def test_ruling_51_the_second_part_is_told_the_new_name_and_the_first_part_and_an_area_after_it_their_own(bench):  # noqa: F811
-    _, engine, _ = bench(one_question(teaching_patient=patient(3), alba_flags=[flags(F1, F2)], alba_area=[areas("Skin"), areas()],
+    _, engine, _ = bench(one_question(teaching_patient=patient(3), alba_flags=[flags(F1)], alba_area=[areas("Skin"), areas()],
                                       alba_question=[asked(Q1), ENDS, asked(F1), ENDS, asked(Q2), ENDS]))
     sent = engine.calls_for("alba_question")
     assert words.RED_FLAGS_AREA == NAME
