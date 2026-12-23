@@ -410,16 +410,12 @@ class Interview:
         answer = stored["answer"]
         if answer.get("nothing_more"):
             self.history.attempt(answer.get("question") or None, "nothing_more", kind)
-            if self._from_her_list("nothing_more", kind):
-                return True
             self._ends(alba_history.NOTHING_MORE)
             return False
         question = answer.get("question")
         verdict = self.history.judge(question)
         if verdict.held:
             self.history.attempt(question, "held", kind, verdict)
-            if self._from_her_list("held", kind):
-                return True
             if self.history.slot_held_out():
                 self._ends(alba_history.THREE_HOLDS)
             return False
@@ -428,29 +424,14 @@ class Interview:
             return self._failed_try()
         if self._answered_already(question, kind, verdict):
             return self._failed_try()
-        return self._spoken(question, kind, verdict)
-
-    def _from_her_list(self, after: str, kind: str) -> bool:
-        """Ruling 73: in the second part, after a reply held for the doctor or one that says nothing more, code takes the
-        next question of her red-flag list that may be asked, letter for letter, through every check of a question of
-        hers; one refused or stopped is no failed try, and the next is taken. True when one was spoken."""
-        while (question := self.history.next_flag()) is not None:
-            verdict = self.history.judge(question)
-            if not verdict.ok:
-                self.history.attempt(question, "refused", kind, verdict, after)
-            elif not self._answered_already(question, kind, verdict, after):
-                return self._spoken(question, kind, verdict, after)
-        return False
-
-    def _spoken(self, question: str, kind: str, verdict, taken_after: str | None = None) -> bool:
-        self._answer_to(self.history.speak(question, kind, self.now, verdict, taken_after))
+        self._answer_to(self.history.speak(question, kind, self.now, verdict))
         if self.history.bound_reached():              # ended by code, with no question call (ruling 24)
             if not self.history.in_first():
                 self.history.close_area(alba_history.BOUND)
             self.area_due = True
         return True
 
-    def _answered_already(self, question: str, kind: str, verdict, taken_after: str | None = None) -> bool:
+    def _answered_already(self, question: str, kind: str, verdict) -> bool:
         """Ruling 39: before she speaks a question a call wrote, two small calls on one message; the second is sent only
         when the first says answered, and only both together stop it. One that fails or is cut stops nothing (R30)."""
         user, reasonings = pairs.check_message(self.history, self.patient, question), []
@@ -459,7 +440,7 @@ class Interview:
             if not stored["ok"] or stored["answer"].get("answered") is not True:
                 return False
             reasonings.append(str(stored["answer"].get("reasoning") or ""))
-        self.history.stopped(question, kind, verdict, *reasonings, taken_after)
+        self.history.stopped(question, kind, verdict, *reasonings)
         return True
 
     def _ends(self, how: str) -> None:

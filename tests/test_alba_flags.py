@@ -41,7 +41,7 @@ def test_mail_20_the_two_files_are_the_approved_bytes_and_the_job_has_the_area_j
 
 def test_mail_20_made_once_before_the_first_area_call_on_the_area_calls_message_and_never_again(bench):  # noqa: F811
     script = one_question(alba_question=[asked(Q1), ENDS, ENDS, asked(Q2), ENDS], alba_area=[areas("Skin"), areas()],
-                          alba_flags=[flags(Q1)])              # one she has spoken: code takes none (ruling 73)
+                          alba_flags=[flags(F1)])
     whole, engine, writer = bench(script)
     sent = engine.calls_for("alba_flags")
     assert len(sent) == 1 and len(engine.calls_for("alba_area")) == 2
@@ -49,7 +49,7 @@ def test_mail_20_made_once_before_the_first_area_call_on_the_area_calls_message_
     first = kinds(writer).index("flags")
     assert kinds(writer)[first:first + 4] == ["flags", "list_check", "question", "area"] and kinds(writer).count("flags") == 1
     assert [writer.read(PLAN.id, labels(writer)[i])["together"] for i in (first, first + 3)] == [None, None]
-    assert whole["flags"] == {"asked": True, "questions": [Q1]}
+    assert whole["flags"] == {"asked": True, "questions": [F1]}
 
 
 def test_mail_20_when_the_bound_ends_the_first_part_the_alarm_and_the_red_flag_call_go_together(bench):  # noqa: F811
@@ -88,13 +88,12 @@ def test_mail_20_its_list_stands_after_the_assessments_questions_and_no_question
 
 
 def test_mail_20_the_area_calls_message_holds_none_of_it_and_nothing_of_it_is_spoken_or_shown_to_the_doctor(bench):  # noqa: F811
-    kept = "Have you had any thoughts of harming yourself?"                      # code never takes this one (ruling 73)
     whole, engine, _ = bench(one_question(alba_question=[asked(Q1), ENDS, asked(Q2), ENDS],
-                                          alba_area=[areas("Skin"), areas()], alba_flags=[flags(kept)]))
-    assert kept in engine.calls_for("alba_question")[2].user and kept not in engine.calls_for("alba_question")[1].user
-    assert all(kept not in call.user for call in engine.calls                    # her list's checks read it (ruling 41)
+                                          alba_area=[areas("Skin"), areas()], alba_flags=[flags(F1)]))
+    assert F1 in engine.calls_for("alba_question")[2].user and F1 not in engine.calls_for("alba_question")[1].user
+    assert all(F1 not in call.user for call in engine.calls                      # her list's checks read it (ruling 41)
                if call.job not in ("alba_question", "alba_check", "alba_second_check"))
-    assert kept not in [p["question"] for p in whole["pairs"]] and kept not in str(whole["for_the_doctor"])
+    assert F1 not in [p["question"] for p in whole["pairs"]] and F1 not in str(whole["for_the_doctor"])
 
 
 @pytest.mark.parametrize("answer, cut", [("not the form", False), (reply("{", ended="cut"), True)])

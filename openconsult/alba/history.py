@@ -76,7 +76,6 @@ class Attempt:
     outcome: str                  # spoken, held, refused, failed (the call), dropped (an alarm paused her), nothing_more
     reason: str | None = None
     checks: dict = field(default_factory=dict)
-    taken_after: str | None = None    # held or nothing_more: code took it from the red-flag list after such a reply (ruling 73)
 
 
 class History:
@@ -247,32 +246,27 @@ class History:
             if name not in self.listed:
                 self.listed.append(name)
 
-    def attempt(self, question, outcome: str, kind: str, verdict: questions.Verdict | None = None,
-                taken_after: str | None = None) -> Attempt:
+    def attempt(self, question, outcome: str, kind: str, verdict: questions.Verdict | None = None) -> Attempt:
         """Keeps what became of one question; a refusal or a failed call is a failed try of the slot, a hold is not
-        (rulings 3 and 18), and both a refused and a held question join the questions Alba may not ask. A question code
-        took from the list is no try of hers, and the hold code takes one after counts toward no ceiling (ruling 73)."""
-        try_n = (taken_after is None) + sum(1 for earlier in self.attempts
-                                            if earlier.slot == self.slot and earlier.taken_after is None)
-        self.slot_failures += outcome in ("refused", "failed") and taken_after is None
-        self.slot_holds += outcome == "held" and self.next_flag() is None
+        (rulings 3 and 18), and both a refused and a held question join the questions Alba may not ask."""
+        try_n = 1 + sum(1 for earlier in self.attempts if earlier.slot == self.slot)
+        self.slot_failures += outcome in ("refused", "failed")
+        self.slot_holds += outcome == "held"
         if outcome in ("refused", "held") and isinstance(question, str) and question not in self.barred:
             self.barred.append(question)
         if outcome == "held" and question not in self.held:
             self.held.append(question)
         found = Attempt(question if isinstance(question, str) else None, self.current or "", kind, self.slot, try_n,
-                        outcome, verdict.reason if verdict else None, dict(verdict.checks) if verdict else {}, taken_after)
+                        outcome, verdict.reason if verdict else None, dict(verdict.checks) if verdict else {})
         self.attempts.append(found)
         return found
 
-    def stopped(self, question: str, kind: str, verdict: questions.Verdict, first: str, second: str,
-                taken_after: str | None = None) -> None:
+    def stopped(self, question: str, kind: str, verdict: questions.Verdict, first: str, second: str) -> None:
         """Both checks say the patient has answered this question already (ruling 39): a refusal with its own reason, so a
         failed try of the slot and a question she may not ask; and it is written down, so nothing goes silently."""
         self.stops.append({"area": self.current or "", "place": len(self.pairs) + 1, "question": question,
                            "first": first, "second": second})
-        self.attempt(question, "refused", kind, questions.Verdict(False, questions.ALREADY_ANSWERED, verdict.checks),
-                     taken_after)
+        self.attempt(question, "refused", kind, questions.Verdict(False, questions.ALREADY_ANSWERED, verdict.checks))
 
     def slot_failed_out(self) -> bool:
         return self.slot_failures >= FAILURES_PER_SLOT
@@ -280,8 +274,7 @@ class History:
     def slot_held_out(self) -> bool:
         return self.slot_holds >= HOLDS_PER_SLOT
 
-    def speak(self, question: str, kind: str, now_s: float, verdict: questions.Verdict | None = None,
-              taken_after: str | None = None) -> Pair:
+    def speak(self, question: str, kind: str, now_s: float, verdict: questions.Verdict | None = None) -> Pair:
         """She speaks the question, with the signpost when it opens an area; the pair waits for its answer."""
         pair = Pair(len(self.pairs) + 1, question, self.current or "", kind, self.signpost(), now_s, second=self.in_second())
         if pair.second:
@@ -289,7 +282,7 @@ class History:
                 self.second_allowance = self.allowance_at(pair.area, now_s)
         elif pair.area not in self.allowance:               # the moment the area is opened
             self.allowance[pair.area] = self.allowance_at(pair.area, now_s)
-        self.attempt(question, "spoken", kind, verdict, taken_after)
+        self.attempt(question, "spoken", kind, verdict)
         self.pairs.append(pair)
         self._new_slot()
         return pair
@@ -320,18 +313,6 @@ class History:
         self.second_begun = True
         self._new_slot()
         return True
-
-    def next_flag(self) -> str | None:
-        """The first question of the red-flag list that may still be asked, for code to take when she is held or says
-        nothing more in the second part (ruling 73): not cleared by the checks, not among those she may not ask, not
-        spoken, and with no wording about thoughts of self-harm. None when none is left, and outside the second part."""
-        for question in (self.flags or []) if self.in_second() else []:
-            if self.is_cleared(question) or question in self.barred:
-                continue
-            checks = self.judge(question).checks
-            if checks[questions.HOLD] is None and checks[questions.ALREADY_ASKED] is None:
-                return question
-        return None
 
     def shown_considered(self) -> list[str]:
         """What her question call is shown as considered: the newest assessment's questions, then those of the red-flag
