@@ -59,5 +59,9 @@ openconsult/alba/lists/guard_one.txt -text
 # The owner's fixed questions (15.16, ruling 32), hashed by a test too.
 openconsult/alba/lists/alba_fixed.json -text
 openconsult/bench/lists/doctor_words.txt -text
+# The bench's prompt for the played patient's first account is hashed byte for byte by a test (15.16, ruling 68): Git never changes a byte of it.
+openconsult/bench/patient_story.prompt.txt -text
+# The clip of the speech self-test is hashed byte for byte by a test: Git never changes a byte of it.
+openconsult/speech/clip/jfk.wav -text
 # The account Why this model is hashed byte for byte by a test (15.13, ruling 30): Git never changes a byte of it.
 openconsult/web/why_this_model.md -text
