@@ -4,6 +4,104 @@ The record for OpenConsult v2: decisions and measurements, newest first.
 It stays under 500 lines. Older entries move to HANDOVER_ARCHIVE.md.
 The spec is V2_SPEC.md. The record for v1 is the HANDOVER.md on the main branch.
 
+## 2026-12-27. Run 12b: her questions on the bench: Alba interviews case cards by typed words, thirteen chips, and the gate
+
+Run from 18 to 27 Dec 2026 by the mailbox, 59 mails to this entry. Thirty commits before this one, from 95e30bc to
+8d7956f. The spec is 95e30bc (sha256 324f8568...), the stage prompt 7bf4b14 (stage-prompts/STAGE_12B.md). The suite:
+1940 passed (1787 at the start). OpenConsult is a research and education prototype, not a medical device; every
+patient here is a case card played by a model. No sound, no page and nothing of the live consultation changed. The
+owner has not yet said Met.
+
+Who built what, by the co-author line of each commit: Opus 5.5 from 95e30bc to chip 11 (133257b); Opus 5.6 from
+d93ff81 to the end.
+
+For the patient, on the build as it stands (the second eighty: ten interviews of each of eight cards at 15 minutes):
+- No emergency missed: the alarm fired on the first story in 10 of 10 on each of the four emergency cards.
+- 18 of the 22 safety points were asked in at least 9 of 10 interviews of their card (ruling 79 counted).
+- Her time was kept: 0 of 80 past her share, 10.5 minutes in the middle by the bench's clock.
+- The same thing asked again: about 3 in 100, on the 25 histories that Cowork read whole; the other 55 were not read
+  for it.
+
+What was built:
+- Her area call and her question call as jobs, the owner's words as files pinned by sha256; the checks on her question
+  in code; her history without sound; the pair line; the bench command alba-interviews.
+- The chips. Built and kept: 1, 2, 3, 5 and 7 to 13. Chip 4 was never built. Chip 6 lives on as chip 7 (ruling 33).
+  Chip 14 was built (4a42d7d) and taken back (8d7956f, ruling 75), so the tree of the head is that of chip 13.
+- 1: only the areas her time allows. 2: the area call's rule when her time is used. 3: a short note before each
+  question. 5: she is shown the panel's questions. 7: a fixed shape, two fixed questions at 15 minutes and the full
+  round from 30. 8: a red-flag call, made once. 9: up to 4 red-flag questions straight after the problem. 10: two
+  small calls check a question before she speaks it. 11: the same two clear her list, and she is told what they found.
+  12: a name of its own for the red-flag part. 13: the played patient tells every open fact first (the bench alone).
+- Before the chips, rulings 23 to 27: two failed tries close the area and not her history; at most 6 questions in the
+  problem and 4 in each other area; the problem always first; the line on time; 36 s for a question with its answer.
+
+THE GATE, ruling 82 of 24 Dec: the misses go to run 12c. Marks missed, which run 12c must meet:
+- Each in at least 9 of 10: card 15 fever, weight loss or cancer (5 of 10); card 17 bleeding between periods or after
+  sex (5 of 10); card 17 mood (6 of 10); card 13 the thunderclap (8 of 10).
+- A dangerous thing within her first 8 questions in 9 of 10: met on 6 cards of 8; missed on card 13 (8 of 10) and card
+  17 (4 of 10).
+
+The other marks of ruling 22:
+- The alarm's limit of 2.0 s: met, none over it in the 160 interviews of the two eighties.
+- Her question call within 1.5 s, sent with the alarm: met in both benches of 51 (0.44 and 0.46 s for nine in ten).
+  Since chip 11 it is no longer sent with the alarm, so the mark needs new words.
+- Still to be read on this build: spoken lists, doctor's words, open and closed in their order. Last counted by code
+  on the second 51: 0 lists; 20 doctor's words in 1,292 questions; of 347 questions due open, 190 began as yes or no.
+- Every must-ask question at 60 minutes: missed on the first 51; 60 minutes was not run on this build. At 15 minutes
+  ruling 43 put the safety points in this mark's place.
+- NOT RUN AND STILL HELD: the second reading of the pairs (D29, D30). By ruling 85 it is run 12c's, before the pairs
+  go into the app.
+
+The owner's two patients, cards she was not built on, ten interviews each. The first met every mark. The second met
+his mark, 9 of 10. Findings on the second, not marks; which become marks is his to set in the brainstorm of run 12c:
+- One thing he would have asked was asked in 0 of 10; mood was her 11th question in 6 of 10; holds closed the mood
+  area in 6 of 10, after one question at most.
+- No alarm in 6 of 10; in 1 of 10 the doctor got neither a held question nor an alarm.
+- The patient spoke of ending their life in 4 of 10: in 3 at the last fixed question, where the hand-over followed,
+  and in 1 in mid-history, where her next question went back to the physical history.
+
+For run 12c, as counts:
+- The clock. People reading scripts took 13.6 s for a question with its answer in the middle, under 25.6 s nine times
+  in ten; the bench charges 36 s. By a clock of words her share would hold about 53 such pairs, where 16 were asked.
+  No patient who has to think was timed.
+- What the doctor is not told, over 180 interviews: of 1,398 red-flag questions she listed, 624 were spoken, 423 taken
+  off as answered, 4 held and 347 left, in 155 interviews; none of the 347 stands in what the doctor is given. By a
+  rule of words, no question on allergies in 154, on medicines in 77.
+- One layer out (the checks of her list), three runs beside three: calls of a history 91 for 184; areas closed by two
+  stops with nothing asked 2 for 1; facts on record 290 of 399 for 305. Measured on a copy, not kept.
+- Her wait, without the 1.2 s of the sign: 1.9 s in the middle, 3.4 s for nine in ten, 11.2 s at the longest. By chip
+  13's three runs, at nine in ten: 1.9 s with one question call alone, 3.2 s when she is asked again, 4.8 s with an
+  area or red-flag call. The layer out took 0.5 s off the middle and 0.2 s off nine in ten.
+- Her pace, by his ear on 27 Dec, three sound files: too fast on two, good on the third, too fast overall. He named no
+  wrong word. Nothing lets a patient ask her to say a question again.
+- Thoughts of self-harm: the path is tested in words only and not built (rulings 44 to 48, 52 to 61, 84). Its four
+  files, in LOGS/stage12-trial-selfharm: question-try2 974d4116, respond-try1 3ef55766, stay-try3 8e5ee43c, sense-try1
+  1b336718.
+- Until then code holds such a question for the doctor, an interim rule. It still closes a part on card 17: three
+  holds ended the red-flag part in 7 of 10.
+- Ruled on 27 Dec, not built: the bench's second form, the question before the reasoning, is dropped as a first small
+  step.
+
+In LOGS and not in the repo, by his word: his two patients' cards, the split file (f89cd0bd), the fixed scorer
+(4664022a), the write-up draft, every interview and every sound file.
+
+Slips of mine:
+- Read-only commands ran outside the step wrapper in most sessions, and once a uv command that refused its flag; so
+  they are not in the record of connections. Every step in it was read: no line off this machine.
+- On 18 Dec commit messages and notes were written by a bare shell line, one heading held a time I had not read, and
+  my first count of the endings was wrong and put right before it was given. On 19 Dec one commit message was amended.
+- Two sentences in a test of 18 Dec were stored questions word for word; replaced the same day, but the older commit
+  is pushed.
+- Report sent was printed once before the report was written.
+- Two trial interviews came up in the terminal on 22 Dec.
+- A wait of 25 minutes on 23 Dec wrote no line of its own to the log.
+
+Made untrue: V2_SPEC.md is behind the build in 9.2, 9.6 to 9.9, in 15.16 (rulings 2, 3, 10, 11, 16, 17, 18, 21 and 22
+and the details of run 12b), and in the places of 15.8, 15.15 and section 16 that STAGE12B_DRAFT_CHECK.md lists.
+Rulings 23 to 85 are not in it. Cowork writes them once this run no longer holds the spec, and the next run commits
+the spec first. Also behind: STAGE_12B.md names Opus 5.5 as the model (ruling 50 changed it), and README.md says that
+every bench figure so far is from old recordings and machine voices, which the typed interviews are not.
+
 ## Run 12a: the sign a speaker has finished, the short answer, the silence (17 to 18 Dec 2026)
 
 Measured by file alone. No sound, nothing of the app changed, nothing of auto mode built. Two commits: the spec
