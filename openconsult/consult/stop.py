@@ -311,11 +311,12 @@ def show_final(c: Consultation) -> None:
         c.final.lines = c.rows.transcript_lines(c.id)
         c.final.warnings = c.rows.warnings(c.id)
         c.final.figures = c.final.figures or figures(c)
-        c.state = FINAL
-        c.stop_stage = None
         final_at = c.clock()
         c.rows.set(c.id, state=FINAL, stop_stage=None, final_at=final_at.isoformat(timespec="seconds"))
         c.audit.record("consultation.final", f"consultation {c.id}: " + figures_line(c.final.figures))
+        # Last: the page reads the state with no lock, and one that found final before the row did was sent home.
+        c.stop_stage = None
+        c.state = FINAL
         c._changed()
     if c.on_final is not None:
         c.on_final(c)

@@ -147,6 +147,7 @@ def test_ruling_7_R18_a_made_one_second_wav_is_converted_to_opus_after_stops_fin
     assert row["recording_file"] == "consultation_1.ogg" and row["conversion_failure"] is None
     assert (tmp_path / "recordings" / "consultation_1.ogg").is_file() and not (tmp_path / "recordings" / "consultation_1.wav").is_file()
     assert converter.encoded == [(str(tmp_path / "recordings" / "consultation_1.wav"), str(tmp_path / "recordings" / "consultation_1.ogg"))]
+    assert until(lambda: any(l.event == "recording.converted" for l in p.audit.lines()), SLOW_RUNNER_S)      # written just after the row
     line = [l for l in p.audit.lines() if l.event == "recording.converted"][0]
     assert line.detail.startswith("consultation 1: ") and "bytes WAV to 12 bytes Opus, 2.00 s" in line.detail
     # The route serves the Opus file as audio/ogg; the player's data is as before and a line's press plays from its start.

@@ -346,6 +346,25 @@ def test_R3_ruling_8_the_gates_refusal_drafts_no_note(tmp_path, clock):
         r.close()
 
 
+def test_the_mac_check_of_695dd52_final_stands_in_memory_only_after_its_row_and_its_audit_line_are_written(tmp_path, clock, monkeypatch):
+    """GitHub's Mac check of 695dd52, 27 Dec 2026: memory said final before the
+    row and the audit line did. A test read the log in that moment, and a page
+    that asked in it was sent to the home page."""
+    r = Room(tmp_path, clock)
+    c, at_the_write = r.consultation, []
+    try:
+        c.state = STOPPING
+        put, record = c.rows.set, c.audit.record
+        monkeypatch.setattr(c.rows, "set", lambda *a, **k: (at_the_write.append(("row", c.state)), put(*a, **k)))
+        monkeypatch.setattr(c.audit, "record", lambda *a, **k: (at_the_write.append((a[0], c.state)), record(*a, **k)))
+        stop.show_final(c)
+        assert at_the_write == [("row", STOPPING), ("consultation.final", STOPPING)]
+        assert c.state == FINAL and c.stop_stage is None and r.rows.get(c.id)["state"] == FINAL
+        assert r.audit.lines()[0].event == "consultation.final"
+    finally:
+        r.close()
+
+
 def test_R30_10_4_a_failed_note_call_is_said_plainly_and_nothing_is_asked_a_second_time_by_itself(tmp_path, clock):
     r, c = room_stopped(tmp_path, clock, worker=MadeUpWorker(live=[LONG_LINES, [], [], []]),
                         engine=FakeEngine({"label_check": [CHECK], "note": [EngineTimeout("no answer")]}))
