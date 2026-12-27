@@ -21,6 +21,7 @@ from tests.conftest import log_in, set_up
 from tests.fakes import MadeUpWorker
 from tests.test_loudness import square
 from tests.test_review_page import CAPTURE, LINES, RATE, app_on, engine_with, nemotron_doors
+from tests.test_row_keep import stop_thread_done
 from tests.test_start import PATIENT, TICKS
 from tests.test_stop import until
 
@@ -173,7 +174,9 @@ def test_ruling_4_of_15_15_a_turn_of_one_speaker_is_broken_where_her_parts_fall_
 def alone_reviewed(tmp_path, clock, machine):
     from tests.test_review_page import run_through
     worker = MadeUpWorker(live=[[ln] for ln in ALONE])
-    return run_through(tmp_path, clock, machine, nemotron_doors(worker), engine_with(label_check=[ALONE_CHECK]), pieces=6)
+    app, client, c = run_through(tmp_path, clock, machine, nemotron_doors(worker), engine_with(label_check=[ALONE_CHECK]), pieces=6)
+    assert stop_thread_done(app)        # its last write, the converter's line on the page, comes a moment after final
+    return app, client, c
 
 
 def said_twice(p):
