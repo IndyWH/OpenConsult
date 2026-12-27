@@ -7,7 +7,10 @@ asserted, only what code does with a reply's numbers and labels."""
 
 import hashlib
 import json
+import sys
+import threading
 import time
+import traceback
 from pathlib import Path
 
 import pytest
@@ -17,7 +20,7 @@ from openconsult.app import build_app
 from openconsult.bench.speech import jobs as bench_jobs
 from openconsult.bench.speech import model_lines
 from openconsult.consult import labels, speakers, stop
-from openconsult.consult.live import FINAL, SPINNING, STOPPING
+from openconsult.consult.live import FINAL, SPINNING, STOPPING, Consultation
 from openconsult.llm import jobs as app_jobs
 from openconsult.llm.engine import EngineTimeout
 from openconsult.prompts import loader
@@ -42,13 +45,32 @@ CHECK = {"lines": [{"line": 1, "label": "doctor"}, {"line": 2, "label": "patient
 SLOW_RUNNER_S = 60.0
 
 
-def until(condition, timeout_s=10.0):
+def until(condition, timeout_s=SLOW_RUNNER_S):
     end = time.monotonic() + timeout_s
     while time.monotonic() < end:
         if condition():
             return True
         time.sleep(0.02)
-    return condition()
+    found = condition()
+    if not found:
+        print(where_it_stood(condition, timeout_s))
+    return found
+
+
+def where_it_stood(condition, timeout_s) -> str:
+    """For the log: a held Stop has a living thread at some step, a stuck one may have none, and GitHub's Windows
+    check of 9b46800 could not tell the two apart (27 Dec 2026)."""
+    said = [f"until: {timeout_s:.0f} s ran out"]
+    for held in (cell.cell_contents for cell in condition.__closure__ or ()):
+        if isinstance(held, Consultation):
+            thread = held._stop_thread
+            said.append(f"consultation {held.id}: state {held.state}, stage of Stop {held.stop_stage}, Stop thread "
+                        + ("never started" if thread is None else "alive" if thread.is_alive() else "ended"))
+    frames = sys._current_frames()
+    for thread in threading.enumerate():
+        if thread.ident in frames:
+            said.append(f"thread {thread.name}:\n" + "".join(traceback.format_stack(frames[thread.ident])[-4:]).rstrip())
+    return "\n".join(said)
 
 
 def room_stopped(tmp_path, clock, check=CHECK, worker=None, engine=None):
